@@ -1,0 +1,3003 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LX-200A 离心机 · 第一人称上手</title>
+<style>
+:root{
+  --bg:#060b10; --bg2:#0a1219; --panel:#0e1822; --panel2:#12202c;
+  --line:#213342; --line2:#182734;
+  --ink:#e9f3fa; --dim:#8ea8ba; --dim2:#6c8496;
+  --cyan:#4de0b0; --cyand:#1a8f6b; --blue:#53a9ff; --warn:#ffc266; --red:#ff7b72;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;line-height:1.6;min-height:100vh;
+  background:
+    radial-gradient(1200px 600px at 10% -12%,rgba(42,110,150,.30),transparent 62%),
+    radial-gradient(900px 520px at 94% 8%,rgba(77,224,176,.09),transparent 58%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;color:inherit}
+.mono{font-family:"Cascadia Mono",Consolas,monospace}
+
+/* ---------------- top ---------------- */
+.top{max-width:1080px;margin:0 auto;padding:16px 22px 10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:36px;min-width:52px;padding:0 12px;
+  border-radius:11px;border:1px solid rgba(77,224,176,.38);background:rgba(77,224,176,.10);
+  color:var(--cyan);font-weight:700;letter-spacing:.14em;font-size:12px}
+.brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.01em}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--dim2)}
+.top-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:#0a141c;border:1px solid var(--line2)}
+.modes button{border:0;background:transparent;color:var(--dim);font-size:12.5px;padding:6px 14px;border-radius:8px;cursor:pointer}
+.modes button.on{background:linear-gradient(180deg,#1b3a33,#122822);color:#a9f0d8;box-shadow:0 0 0 1px rgba(77,224,176,.30) inset}
+body[data-mode="task"] .modes button.on{background:linear-gradient(180deg,#2b4a63,#1a2f40);color:#bcdcf5;box-shadow:0 0 0 1px rgba(83,169,255,.30) inset}
+.prog{display:flex;gap:5px}
+.prog i{width:22px;height:3px;border-radius:2px;background:#1c2c39;display:block;transition:background .3s}
+.prog i.on{background:var(--cyan)}
+.prog i.now{background:var(--blue)}
+body[data-mode="task"] .prog{display:none}
+.stepno{font-size:11.5px;color:var(--dim2);font-variant-numeric:tabular-nums;min-width:38px}
+body[data-mode="task"] .stepno{display:none}
+.btn{border:1px solid var(--line);background:#0d1a24;color:#c4d6e2;border-radius:9px;padding:7px 12px;font-size:12px;cursor:pointer;transition:.16s}
+.btn:hover{border-color:#2f4a5e;color:#eaf6ff}
+
+/* ---------------- layout ---------------- */
+.main{max-width:1080px;margin:0 auto;padding:0 22px 26px;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:22px;align-items:start}
+@media(max-width:1080px){.main{grid-template-columns:1fr}}
+
+.stage-col{min-width:0}
+.stage{
+  position:relative;width:100%;aspect-ratio:3/4;margin:0 auto;
+  max-width:calc((100vh - 176px) * .75);
+  border-radius:16px;overflow:hidden;background:#0a1118;
+  border:1px solid #1d2f3d;box-shadow:0 26px 60px rgba(0,0,0,.55);
+  isolation:isolate;
+}
+.layer{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .3s ease;object-fit:cover}
+.layer.show{opacity:1;pointer-events:auto}
+#sim{background:#eceae5;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#clip{background:#05090d}
+
+/* vignette + scan feel */
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(2,6,10,.55) 100%);
+  mix-blend-mode:multiply}
+
+/* tags */
+.stage-tags{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;z-index:9;pointer-events:none}
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:7px;font-size:11px;
+  background:rgba(6,12,18,.72);border:1px solid rgba(120,160,190,.22);color:#cfe3f0;backdrop-filter:blur(6px)}
+.tag.b{color:#9fe8c8;border-color:rgba(77,224,176,.30)}
+.tag.clip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* caption */
+.caption{position:absolute;left:12px;right:12px;bottom:12px;z-index:9;pointer-events:none;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.cap-l{max-width:74%;padding:7px 11px;border-radius:9px;background:rgba(6,12,18,.72);border:1px solid rgba(120,160,190,.18);
+  backdrop-filter:blur(6px);font-size:12px;color:#d5e6f1;line-height:1.5}
+.cap-l b{color:#fff;font-weight:600}
+.cap-r{font-size:11px;color:#8ea8ba;background:rgba(6,12,18,.62);border-radius:7px;padding:4px 8px;border:1px solid rgba(120,160,190,.14)}
+
+/* 实物对照缩略图 */
+.refthumb{position:absolute;right:12px;top:44px;z-index:9;width:92px;border-radius:9px;overflow:hidden;
+  border:1px solid rgba(120,160,190,.35);background:#0a1118;box-shadow:0 8px 22px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.refthumb.on{opacity:1}
+.refthumb img{display:block;width:100%;height:66px;object-fit:cover;filter:saturate(.95)}
+.refthumb span{display:block;font-size:9.5px;line-height:1.2;text-align:center;padding:3px 0 4px;color:#9fc0d4;letter-spacing:.02em}
+
+/* 拖管示范层（透明，只画动画） */
+#demo{pointer-events:none;opacity:0}
+#demo.show{opacity:1}
+
+/* ---------------- front panel overlay ---------------- */
+#panelUI{pointer-events:none}
+#panelUI.show{pointer-events:none}
+.lcd{
+  position:absolute;left:39.3%;top:41.4%;width:33.3%;height:8.4%;
+  border-radius:3px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 6%;background:rgba(8,14,10,.94);
+  box-shadow:inset 0 0 14px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.5);
+  font-family:"Cascadia Mono",Consolas,monospace;overflow:hidden;
+}
+.lcd .digits{font-size:clamp(9px,2.4vw,20px);letter-spacing:.10em;color:#7ef0c0;text-shadow:0 0 10px rgba(126,240,192,.55);line-height:1}
+.lcd .unit{font-size:clamp(5px,1.0vw,9px);color:#4e8f79;letter-spacing:.08em}
+.lcd .mini{font-size:clamp(5px,1.0vw,8.5px);color:#6fd7ae;opacity:.85;letter-spacing:.05em}
+.lcd.off .digits,.lcd.off .mini{color:#24483c;text-shadow:none}
+.pbtn{
+  position:absolute;width:7.2%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;
+  pointer-events:auto;
+}
+.pbtn::after{content:"";position:absolute;inset:6%;border-radius:50%;border:1.5px solid transparent;transition:.16s}
+.pbtn:hover::after,.pbtn.hl::after{border-color:rgba(77,224,176,.95);box-shadow:0 0 12px rgba(77,224,176,.55),inset 0 0 10px rgba(77,224,176,.25)}
+.pbtn:active{transform:translate(-50%,-50%) scale(.94)}
+#btnMenu{left:39.8%;top:53.6%}
+#btnUp{left:49.9%;top:53.6%}
+#btnDn{left:60.5%;top:53.6%}
+#btnStart{left:72.3%;top:53.6%}
+#btnStart.run::after{border-color:rgba(255,123,114,.9);box-shadow:0 0 12px rgba(255,123,114,.5)}
+
+/* dome hotspot */
+#domeHit{position:absolute;left:17%;top:1.5%;width:66%;height:33%;border-radius:50% 50% 45% 45%;cursor:pointer;
+  background:transparent;border:0;pointer-events:auto}
+#domeHit::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1.5px solid transparent;transition:.18s}
+#domeHit:hover::after,#domeHit.hl::after{border-color:rgba(77,224,176,.42);box-shadow:0 0 26px rgba(77,224,176,.16) inset}
+
+/* running vibration */
+@keyframes vib{
+  0%{transform:translate(0,0)}25%{transform:translate(.6px,-.5px)}
+  50%{transform:translate(-.5px,.4px)}75%{transform:translate(.4px,.5px)}100%{transform:translate(0,0)}
+}
+.stage.running #frontImg{animation:vib .13s infinite}
+
+/* run hud */
+.runHud{position:absolute;right:12px;top:44px;z-index:10;display:none;pointer-events:none;
+  padding:8px 11px;border-radius:10px;background:rgba(6,12,18,.8);border:1px solid rgba(83,169,255,.28);backdrop-filter:blur(6px)}
+.runHud.on{display:block}
+.runHud .t{font-size:10px;letter-spacing:.1em;color:#6fa9cf}
+.runHud .v{font-size:20px;font-family:"Cascadia Mono",Consolas,monospace;color:#8ed0ff;line-height:1.15}
+.runHud .bar{height:3px;border-radius:2px;background:#14303f;margin-top:5px;overflow:hidden}
+.runHud .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f88c4,#53a9ff);transition:width .2s}
+.runHud .hint{margin-top:5px;font-size:10.5px;color:#6f92a8;letter-spacing:.02em}
+.runHud.ready .hint{color:#8fe3c4}
+.runHud.ready .bar i{background:linear-gradient(90deg,#2aa87e,#4de0b0)}
+
+/* ---------------- coach ---------------- */
+.ring{position:absolute;z-index:8;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  border:2px solid rgba(77,224,176,.9);pointer-events:none;opacity:0;
+  box-shadow:0 0 0 6px rgba(77,224,176,.10),0 0 22px rgba(77,224,176,.35)}
+.ring.on{opacity:1;animation:pulse 1.5s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.82);opacity:.95}70%{transform:scale(1.22);opacity:.15}100%{transform:scale(1.22);opacity:0}}
+.coach{position:absolute;z-index:11;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .25s}
+.coach.on{opacity:1}
+.coach svg{position:absolute;left:0;top:0;width:26px;height:26px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));transform:translate(6px,6px)}
+.bubble{position:absolute;left:26px;top:30px;width:max-content;max-width:198px;padding:7px 10px;border-radius:9px;
+  background:rgba(10,22,30,.95);border:1px solid rgba(77,224,176,.38);color:#d9f6ec;font-size:12px;line-height:1.45;
+  box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.bubble b{color:#9fe8c8}
+
+/* ---------------- hud ---------------- */
+.hud{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 96px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+.hud::-webkit-scrollbar{width:6px}
+.hud::-webkit-scrollbar-thumb{background:#1c2c39;border-radius:3px}
+.card{background:linear-gradient(180deg,rgba(18,32,44,.86),rgba(12,22,31,.92));border:1px solid var(--line);
+  border-radius:12px;padding:11px 13px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.card-head h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.13em;color:#93b3c8;text-transform:uppercase}
+.card-head span{font-size:11px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.act{margin:0;font-size:14.5px;line-height:1.58;color:#f2fbff;font-weight:600}
+.act em{font-style:normal;color:var(--cyan)}
+.why{margin:7px 0 0;font-size:12.2px;line-height:1.55;color:#9db5c6}
+.key{margin:7px 0 0;font-size:12.2px;line-height:1.55;color:#a9e8d4;padding-left:9px;border-left:2px solid rgba(77,224,176,.55)}
+.card.setup{display:none}
+body[data-mode="task"] .card.setup{display:block}
+.legend .src{color:#5f7d90;border-left:1px solid #213342;padding-left:12px;margin-left:2px}
+.card p{margin:0;font-size:12.6px;line-height:1.68;color:#b9cede}
+.card p.small{font-size:11.5px;color:var(--dim2)}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.card ul li{position:relative;padding-left:13px;font-size:12.3px;line-height:1.62;color:#b9cede}
+.card ul li::before{content:"";position:absolute;left:2px;top:.62em;width:4px;height:4px;border-radius:50%;background:#3a6172}
+.card.key{border-color:rgba(77,224,176,.24);background:linear-gradient(180deg,rgba(20,44,40,.7),rgba(11,24,26,.9))}
+.card.key .card-head h2{color:#7fd8bb}
+.card.key p{color:#c8ece0}
+.card.warn{border-color:rgba(255,123,114,.35);background:linear-gradient(180deg,rgba(52,22,22,.8),rgba(24,14,14,.92))}
+.card.warn .card-head h2{color:#ffb3ad}
+.card.warn p{color:#ffd5d2}
+
+.log{max-height:150px;overflow:auto}
+.log li{display:flex;gap:8px;align-items:baseline;font-size:11.6px;color:#a9c1d1}
+.log li .t{color:#5f7d90;font-variant-numeric:tabular-nums;flex:none;font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px}
+.log li.bad .x{color:#ff9c94}
+.log li.ok .x{color:#8fe3c4}
+
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#0b1620;color:#9fb8c9;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer;transition:.15s}
+.seg button.on{border-color:rgba(77,224,176,.55);background:rgba(77,224,176,.12);color:#a9f0d8}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+body[data-mode="tutorial"] .seg button{opacity:.34;filter:saturate(.5);cursor:not-allowed}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row + .row{margin-top:8px}
+.row .k{font-size:11.8px;color:var(--dim)}
+.row .v{font-size:12.2px;color:#d8ecf8;font-variant-numeric:tabular-nums}
+
+/* ---------------- 教程完成卡 ---------------- */
+.done{position:absolute;inset:0;z-index:25;display:none;place-items:center;padding:20px;
+  background:rgba(4,9,13,.84);backdrop-filter:blur(6px)}
+.done.on{display:grid}
+.done .box{width:100%;max-width:420px;max-height:100%;overflow:auto;border-radius:14px;padding:20px 18px 16px;
+  border:1px solid rgba(77,224,176,.42);background:linear-gradient(180deg,#0f2622,#0a1618);
+  box-shadow:0 30px 70px rgba(0,0,0,.6);text-align:left}
+.done .tick{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:rgba(77,224,176,.14);border:1px solid rgba(77,224,176,.45);color:#8ff0cc;margin-bottom:12px}
+.done h3{margin:0 0 3px;font-size:17px;color:#eafff7}
+.done .sub{margin:0 0 12px;font-size:11.8px;color:#7fae9f}
+.done ul{margin:0 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.done ul li{position:relative;padding-left:18px;font-size:12.3px;line-height:1.55;color:#c2ded4}
+.done ul li::before{content:"✓";position:absolute;left:0;top:0;color:#5fd3a9;font-size:11px}
+.done .btns{display:flex;gap:8px;flex-wrap:wrap}
+.done .btns .btn,.report .foot .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.done .learned-note,.report .learned-note{margin:8px 0 14px;padding:9px 11px;border-radius:9px;background:rgba(77,224,176,.11);border:1px solid rgba(77,224,176,.35);color:#bff3e2;font-size:12px;line-height:1.55}
+.report .learned-note[hidden]{display:none!important}
+.done .btn{flex:1}
+.done .btn.primary{background:linear-gradient(180deg,#1f6a56,#154b3e);border-color:rgba(77,224,176,.55);color:#d9f9ee;font-weight:600}
+.done .btn.primary:hover{background:linear-gradient(180deg,#26795f,#1a5949)}
+
+/* ---------------- report ---------------- */
+.report{position:absolute;inset:0;z-index:24;display:none;place-items:center;padding:20px;
+  background:rgba(4,9,13,.84);backdrop-filter:blur(6px)}
+.report.on{display:grid}
+.report .box{width:100%;max-width:430px;max-height:100%;overflow:auto;border-radius:14px;border:1px solid #2a4457;
+  background:linear-gradient(180deg,#10202c,#0a141c);box-shadow:0 30px 70px rgba(0,0,0,.6);padding:16px 16px 14px}
+.report h3{margin:0 0 2px;font-size:16px}
+.report .sub{margin:0 0 10px;font-size:11.5px;color:var(--dim2)}
+.report .grade{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:7px;margin-bottom:10px}
+.report .grade.ok{background:rgba(77,224,176,.12);color:#9fe8c8;border:1px solid rgba(77,224,176,.3)}
+.report .grade.no{background:rgba(255,123,114,.12);color:#ffb3ad;border:1px solid rgba(255,123,114,.32)}
+.report ol{margin:0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:5px}
+.report ol li{position:relative;padding-left:20px;font-size:12.4px;color:#c2d7e4;line-height:1.55}
+.report ol li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:14px;height:14px;border-radius:4px;
+  font-size:9px;display:grid;place-items:center;background:#17313f;color:#7fa8c0;margin-top:.3em}
+.report ol li.miss{color:#ffc8c3}
+.report .foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* toast */
+.toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-14px);z-index:26;opacity:0;pointer-events:none;
+  padding:8px 14px;border-radius:10px;font-size:12.5px;transition:.2s;
+  background:rgba(10,22,30,.94);border:1px solid rgba(120,160,190,.3);color:#e6f4ff;backdrop-filter:blur(6px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.bad{border-color:rgba(255,123,114,.5);color:#ffd0cc}
+.toast.ok{border-color:rgba(77,224,176,.45);color:#bff3e2}
+
+/* legend under stage */
+.legend{margin:10px auto 0;max-width:640px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
+  font-size:11px;color:var(--dim2)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:3px;display:block}
+
+/* ==========================================================================
+   主站浅色外壳主题（仅作用于页面外层、留白区、顶部工具栏与侧边信息卡）
+   模拟器画布 .stage 内部（实拍 / 3D / 引导 / 报告弹层）保持原有深色，不改动
+   ========================================================================== */
+html,body{background:#f3f7f5}
+body{background:#f3f7f5}
+.stage{box-shadow:0 18px 44px rgba(32,52,59,.16)}
+.top{color:#20343b}
+.brand h1{color:#20343b}
+.brand p{color:#5f737b}
+.chip{border-color:#c5e5d8;background:#e7f6ef;color:#1b6b55}
+.modes{background:#ffffff;border-color:#d9e9e4}
+.modes button{color:#5f737b}
+.modes button:hover{color:#20343b}
+.modes button.on{background:#e7f6ef;color:#1b6b55;box-shadow:0 0 0 1px rgba(47,143,120,.32) inset}
+body[data-mode="task"] .modes button.on{background:#e8f2fd;color:#1f5d7a;box-shadow:0 0 0 1px rgba(43,126,208,.32) inset}
+.prog i{background:#dbe7e3}
+.prog i.on{background:#1f8a6d}
+.prog i.now{background:#2b7ed0}
+.stepno{color:#5f737b}
+.top .btn{border-color:#cfe0ea;background:#ffffff;color:#245072}
+.top .btn:hover{border-color:#2f8f78;color:#1b6b55;background:#f4fbf8}
+/* 画布内弹层按钮保持原深色 */
+.stage .btn{border-color:#213342;background:#0d1a24;color:#c4d6e2}
+.stage .btn:hover{border-color:#2f4a5e;color:#eaf6ff}
+.hud{color:#20343b}
+.hud::-webkit-scrollbar-thumb{background:#c9dcd6}
+.card{background:#ffffff;border-color:#d9e9e4;box-shadow:0 2px 10px rgba(32,52,59,.05)}
+.card-head h2{color:#3c7666}
+.card-head span{color:#6c8496}
+.act{color:#20343b}
+.card p.act{color:#20343b}
+.card p.key{color:#1f6b58}
+.act em{color:#1b6b55}
+.why{color:#5f737b}
+.key{color:#1f6b58;border-left-color:#7fc3ad}
+.card p{color:#3f5a63}
+.card p.small{color:#6c8496}
+.card ul li{color:#3f5a63}
+.card ul li::before{background:#8bb8ac}
+.card.key{border-color:#bfe3d5;background:#f1faf6}
+.card.key .card-head h2{color:#1b6b55}
+.card.key p{color:#28544a}
+.card.warn{border-color:#f0c9c4;background:#fdf4f3}
+.card.warn .card-head h2{color:#a8372b}
+.card.warn p{color:#7a3a33}
+.log li{color:#3f5a63}
+.log li .t{color:#6c8496}
+.log li.bad .x{color:#b23a2e}
+.log li.ok .x{color:#1f8a6d}
+.seg button{border-color:#cfdfe8;background:#ffffff;color:#3f5a63}
+.seg button.on{border-color:#7fc3ad;background:#e7f6ef;color:#1b6b55}
+.seg button:disabled{background:#f4f8f7;color:#93a39f}
+.row .k{color:#5f737b}
+.row .v{color:#20343b}
+.legend{color:#5f737b}
+.legend .src{color:#6c8496;border-left-color:#d9e9e4}
+</style>
+<style>
+/* ===== 统一返回按钮：固定在顶栏最左侧（浅色外壳主题） ===== */
+.top{position:sticky;top:0;z-index:70;justify-content:flex-start;background:#f3f7f5}
+.top-right{margin-left:auto}
+#ilc-back{margin-right:2px}
+@media(max-width:760px){
+  .top{padding:12px 14px 8px;gap:10px}
+  .brand p{display:none}
+}
+</style>
+<script src="../../../incidents.js?v=2"></script>
+<style>.alarm{outline:4px solid #e85432;animation:shakeDemo .13s linear 12}@keyframes shakeDemo{25%{translate:4px}75%{translate:-4px}}@media(prefers-reduced-motion:reduce){.alarm{animation:none}}</style>
+</head>
+<body data-mode="tutorial" data-page="centrifuge">
+
+<div class="app">
+  <header class="top">
+    <a class="ilc-back" id="ilc-back" href="../../../呈现.html" data-back-target="home">← 返回</a>
+    <div class="brand">
+      <span class="chip">FPV</span>
+      <div>
+        <h1>LX-200A 离心机上手</h1>
+        <p>其林贝尔实拍 · 开盖 → 装管 → 合盖 → 上机 → 取管</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="modes" id="modes" role="tablist" aria-label="模式">
+        <button type="button" data-mode="tutorial" class="on" role="tab" aria-selected="true">教程</button>
+        <button type="button" data-mode="task" role="tab" aria-selected="false">任务</button>
+      </div>
+      <div class="prog" id="prog"></div>
+      <span class="stepno" id="stepno">1 / 6</span>
+      <button class="btn" id="restart">重新开始</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-col">
+      <div class="stage" id="stage">
+        <img id="frontImg" class="layer show" src="media/front.jpg" alt="LX-200A 正面实拍">
+        <div id="panelUI" class="layer show">
+          <button class="pbtn" id="btnMenu" title="MENU"></button>
+          <button class="pbtn" id="btnUp" title="转速 +"></button>
+          <button class="pbtn" id="btnDn" title="转速 −"></button>
+          <button class="pbtn" id="btnStart" title="启动 / 停止"></button>
+          <div class="lcd off" id="lcd">
+            <span class="mini">SPEED</span>
+            <span class="digits" id="lcdDigits">----</span>
+            <span class="unit">×10</span>
+          </div>
+          <button id="domeHit" title="按压盖顶开盖"></button>
+        </div>
+        <canvas id="sim" class="layer"></canvas>
+        <canvas id="demo" class="layer"></canvas>
+        <video id="clip" class="layer" muted playsinline preload="auto"></video>
+        <div class="refthumb" id="refThumb">
+          <img src="media/rotor_ref.jpg" alt="真实转子">
+          <span>实物 · 32 孔</span>
+        </div>
+
+        <div class="stage-tags">
+          <span class="tag b" id="modeTag">实操</span>
+          <span class="tag" id="srcTag">实拍 00:04.3</span>
+        </div>
+        <div class="caption">
+          <div class="cap-l" id="capL">按压盖顶 → 盖子锁扣松开</div>
+          <div class="cap-r" id="capR">RayNeo 实拍</div>
+        </div>
+        <div class="runHud" id="runHud">
+          <div class="t">RUNNING</div>
+          <div class="v"><span id="runSec">0.0</span><span style="font-size:11px;color:#5f8aa6"> s</span></div>
+          <div class="bar"><i id="runBar"></i></div>
+          <div class="hint" id="runHint">还需 5 s</div>
+        </div>
+
+        <div class="ring" id="ring"></div>
+        <div class="coach" id="coach">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 2.5 L4 18.2 L8.4 14.2 L11.2 20.6 L14.2 19.3 L11.4 12.9 L17.4 12.6 Z"
+                  fill="#ffffff" stroke="#0b1016" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <div class="bubble" id="bubble"></div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <div class="done" id="doneCard">
+          <div class="box">
+            <div class="tick">✓</div>
+            <h3>教程完成</h3>
+            <p class="learned-note">您已完成离心机的基础学习。可以返回学习主页，也可以再看一遍或进入任务练习。</p>
+            <p class="sub" id="doneSub"></p>
+            <ul id="doneList"></ul>
+            <div class="btns">
+              <button class="btn primary" id="goTask">进入任务模式 →</button>
+              <button class="btn" id="replay">再看一遍</button>
+              <a class="btn" href="../../../profile.html">返回学习主页</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="report" id="report">
+          <div class="box">
+            <h3 id="repTitle">实验报告</h3>
+            <p class="sub" id="repSub"></p>
+            <div class="grade ok" id="repGrade">通过</div>
+            <p class="learned-note" id="repLearnedNote" hidden>您已完成离心机任务练习。可以返回学习主页查看记录，或再做一次。</p>
+            <ol id="repList"></ol>
+            <div class="foot">
+              <button class="btn" id="repClose">关闭</button>
+              <button class="btn" id="repAgain">再做一次</button>
+              <a class="btn" href="../../../profile.html">返回学习主页</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#4de0b0"></i>可操作目标</span>
+        <span><i style="background:#53a9ff"></i>屏幕 / 数码显示</span>
+        <span><i style="background:#ff7b72"></i>拒绝 / 故障</span>
+        <span class="src">开盖 ceti / RayNeo · 合盖 RayNeo · 面板实拍 · 转子按实物重绘</span>
+      </div>
+    </section>
+
+    <aside class="hud">
+      <section class="card act-card">
+        <div class="card-head"><h2>本步动作</h2><span id="stepTag">1 / 6</span></div>
+        <p class="act" id="actText">确认机器已通电</p>
+        <p class="why" id="whyText"></p>
+        <p class="key" id="keyText"></p>
+      </section>
+
+      <section class="card" id="resultCard" hidden>
+        <div class="card-head"><h2>上机判定</h2><span id="resultTag"></span></div>
+        <p id="resultText"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>记录</h2><span id="logCount">0 项</span></div>
+        <ul class="log" id="log"></ul>
+      </section>
+
+      <section class="card setup" id="setupCard">
+        <div class="card-head"><h2>后台设定</h2><span>任务用</span></div>
+        <div class="row">
+          <span class="k">管架供给（等量）</span>
+          <div class="seg" id="segCount">
+            <button data-n="2" class="on">2</button>
+            <button data-n="3">3</button>
+            <button data-n="4">4</button>
+            <button data-n="6">6</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* =========================================================
+   0. 常量
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const W = 900, H = 1200;
+const val = x => (typeof x === "function" ? x() : x);
+
+const G = {
+  cx: 450, cy: 545,
+  bodyRX: 330, bodyRY: 298,
+  rimR: 266, cavR: 248,
+  half: 176, cut: 40,
+  E: 24, S: 116,          // 孔到边距离 / 沿边半幅
+  holeR: 10.5, tubeR: 8.6,
+  hubR: 48, innerR: 74, innerHoleR: 24,
+  rack: { x: 62, y: 902, w: 776, h: 214 }
+};
+
+/* 外圈 32 孔：沿方形板四边各 8 个，与实拍/cv 标定一致
+   编号 1-8 上边(左→右), 9-16 右边(上→下), 17-24 下边(右→左), 25-32 左边(下→上)
+   于是 n 与 n+16 正好是 180° 对位 */
+const HOLES = [];
+{
+  const e = G.half - G.E, s = G.S;
+  const ts = [];
+  for (let i = 0; i < 8; i++) ts.push(-s + i * (2 * s / 7));
+  let n = 1;
+  for (const t of ts) HOLES.push({ n: n++, x: t, y: -e, ox: 0, oy: -1 });
+  for (const t of ts) HOLES.push({ n: n++, x: e, y: t, ox: 1, oy: 0 });
+  for (const t of [...ts].reverse()) HOLES.push({ n: n++, x: t, y: e, ox: 0, oy: 1 });
+  for (const t of [...ts].reverse()) HOLES.push({ n: n++, x: -e, y: t, ox: -1, oy: 0 });
+}
+const opp = n => n <= 16 ? n + 16 : n - 16;
+const holeAt = n => HOLES[n - 1];
+
+/* 质量模型：管 0.25 g + 液 0.2 g × 液量 */
+const M_TUBE = 0.25, M_LIQ = 0.20;
+
+/* =========================================================
+   1. 声音（WebAudio 现场合成）
+   ========================================================= */
+let AC = null, motor = null;
+function ac() {
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, { type = "sine", gain = 0.09, delay = 0, slide = 0 } = {}) {
+  const c = ac(), t0 = c.currentTime + delay;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const beepOk   = () => tone(880, 0.12, { gain: 0.10 });
+const beepDeny = () => { tone(300, 0.09, { type: "square", gain: 0.06 }); tone(300, 0.09, { type: "square", gain: 0.06, delay: 0.13 }); };
+const beepErr  = () => { [0, 0.20, 0.40].forEach(d => tone(180, 0.16, { type: "sawtooth", gain: 0.07, delay: d })); };
+const tick     = () => tone(1500, 0.03, { type: "square", gain: 0.03 });
+
+/* 电机：锯齿 + 低通，频率跟随转速 */
+function motorOn() {
+  if (motor) return;
+  const c = ac();
+  const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+  o.type = "sawtooth"; o2.type = "square";
+  o.frequency.value = 42; o2.frequency.value = 84;
+  f.type = "lowpass"; f.frequency.value = 620; f.Q.value = 1.1;
+  g.gain.value = 0.0001;
+  o.connect(f); o2.connect(f); f.connect(g).connect(c.destination);
+  o.start(); o2.start();
+  g.gain.exponentialRampToValueAtTime(0.045, c.currentTime + 0.5);
+  motor = { o, o2, g, f };
+}
+function motorSet(ratio) {
+  if (!motor) return;
+  const t = ac().currentTime;
+  motor.o.frequency.setTargetAtTime(40 + ratio * 88, t, 0.08);
+  motor.o2.frequency.setTargetAtTime(80 + ratio * 176, t, 0.08);
+  motor.f.frequency.setTargetAtTime(520 + ratio * 900, t, 0.1);
+  motor.g.gain.setTargetAtTime(0.02 + ratio * 0.045, t, 0.1);
+}
+function motorOff() {
+  if (!motor) return;
+  const { o, o2, g } = motor, c = ac(), t = c.currentTime;
+  g.gain.setTargetAtTime(0.0001, t, 0.18);
+  o.stop(t + 0.9); o2.stop(t + 0.9);
+  motor = null;
+}
+
+/* =========================================================
+   2. 状态
+   ========================================================= */
+const S = {
+  mode: "tutorial",
+  lid: "closed",          // closed | open
+  phase: "idle",          // idle | run | stopped
+  view: "front",          // front | sim | clip
+  tubes: [],              // {fill, hole|null}
+  provided: 2,
+  fills: [1, 1],          // 每支管的液量
+  set: 4000,              // 设定转速（实际 rpm）
+  rpm: 0,
+  runT: 0, spin: null,
+  step: 0,
+  done: false,
+  fault: null,
+  log: [],
+  acts: {},
+  drag: null,
+  hover: null,
+  suppressClickUntil: 0,
+  target: null,
+  result: null,
+  t0: 0
+};
+let TIME_SCALE = 1;
+const RUN_MIN = 5;          // 至少转够 5 秒才允许开盖
+// 开盖后转子的惯性停转：初速 3.8 rad/s，指数衰减 τ=0.78 s
+// 总转角 = w0·τ ≈ 170°，所以起始角取 π − w0·τ，正好停在 180°（转子四重对称，和静态图对齐）
+const SPIN_W0 = 3.8, SPIN_TAU = 0.78;
+
+const TUT = [
+  {
+    id: "open", view: "front",
+    cap: "按压盖顶 → 盖子自动弹开",
+    act: "按一下<em>盖顶</em>，盖子会自己弹开",
+    why: "顶部卡扣锁住盖子，按下即解锁。手从侧面按，别往上掰。",
+    key: "运行中盖子被联锁锁住，按不动。",
+    coach: { x: 50, y: 17, text: "先按压盖顶" }
+  },
+  {
+    id: "t1", view: "sim",
+    cap: "管架取管 → 一排最边上的孔",
+    act: "从下方管架取一支，放到<em>一排最边上</em>的孔（1 号）",
+    why: "放在边上，它的对称点就在转子另一头，隔着中心一眼能对上。32 个孔放哪个都行，但边上最好确认。",
+    key: "先记住它 —— 下一支要放到它关于中心的对称点。",
+    coach: { any: true, hole: 1, text: "先放 1 号孔" }
+  },
+  {
+    id: "t2", view: "sim",
+    cap: "第二支 → 第一支关于中心的对称点",
+    act: () => `第二支放进 <em>${opp(firstHole())} 号孔</em>（${firstHole()} 号关于中心的对称点）`,
+    why: "两个孔到轴心距离相等、方向相反，离心力正好互相抵消。",
+    key: "对称孔 = 编号差 16。",
+    coach: () => ({ hole: opp(firstHole()), text: `${opp(firstHole())} 号是它的对称点` })
+  },
+  {
+    id: "close", view: "sim",
+    cap: "压下盖子 → 卡扣到位",
+    act: "把<em>盖子</em>压下去，听到「咔」一声",
+    why: "盖子合到位，联锁闭合才允许启动。",
+    key: "没合严，按 START 没反应。",
+    coach: { lid: true, text: "压盖合上" }
+  },
+  {
+    id: "run", view: "front",
+    cap: "按 START → 转起来",
+    act: "按面板上的 <em>START</em> 启动",
+    why: "转速固定 7000（面板读 700，Speed × 10），本练习不调。",
+    key: "按之前自己看一眼：两支管是不是配平了？",
+    coach: { panel: "start", text: "按 START" }
+  },
+  {
+    id: "get", view: "front",
+    cap: () => {
+      if (S.lid !== "open") return "转够 5 秒 → 按盖顶 → 开盖即停机";
+      const p = getStageStatus();
+      if (!p) return "样品已全部放回管架 · 取管完成";
+      if (p.remaining === S.tubes.length) return "等转子停稳，把两支管放回管架";
+      return `继续放回管架 · 还需放回 ${p.remaining} 支`;
+    },
+    act: () => {
+      if (S.lid !== "open") return "转够 5 秒后按<em>盖顶</em>，开盖即停机";
+      const p = getStageStatus();
+      if (!p) return "样品已全部放回管架";
+      if (p.remaining === S.tubes.length) return "等转子停稳，把两支管<em>放回管架</em>";
+      return `把剩下 <em>${p.remaining} 支管</em>也放回管架`;
+    },
+    why: "本机开盖即自动停机，面板转速立刻归零；但转子还有惯性，盖子弹开后要等它停稳再伸手。",
+    key: "至少转够 5 秒，别在高速时开盖。",
+    coach: () => {
+      if (S.lid !== "open") return { x: 50, y: 17, text: "转够 5 秒后按盖顶" };
+      // 放置成功后的短暂反馈 / 切换过渡期间不指下一支，等新虚线生成后再出现
+      if (GUIDE.state === "placed" || GUIDE.state === "switching") return null;
+      const p = getStageStatus();
+      if (!p) return null;
+      return {
+        hole: p.hole, get: true,
+        text: p.remaining === S.tubes.length ? "把管拖回管架" : `还需放回 ${p.remaining} 支`
+      };
+    }
+  }
+];
+
+/* 第一支管放在哪个孔（任意） */
+function firstHole() {
+  const t = S.tubes.find(x => x.hole);
+  return t ? t.hole : 1;
+}
+
+/* =========================================================
+   取管步骤的状态真源：
+   remainingRotorTubes = 转子中待取管（按孔号从小到大）
+   rackSlots           = 管架槽位占用状态（槽位 i 对应 S.tubes[i]）
+   nextSource          = 第一支未取管；nextTarget = 它要回的（第一个空的）槽位
+   每次放管成功 / 取管 / 步骤切换 / 尺寸变化后，都从这里重新推导
+   ========================================================= */
+function remainingRotorTubes() {
+  return S.tubes.filter(t => t.hole).slice().sort((a, b) => a.hole - b.hole);
+}
+function rackSlots() {
+  return S.tubes.map(t => !t.hole);
+}
+function nextGetPair() {
+  const list = remainingRotorTubes();
+  if (!list.length) return null;
+  const t = list[0];
+  const idx = S.tubes.indexOf(t);
+  const h = holeAt(t.hole);
+  const rp = rackPos(idx, S.tubes.length);
+  return {
+    idx, hole: t.hole, slot: idx, fill: t.fill,
+    remaining: list.length,
+    src: { x: G.cx + h.x, y: G.cy + h.y },
+    dst: { x: rp.x, y: rp.y }
+  };
+}
+/* 当前步骤是否处于「取管放回管架」阶段 */
+function inGetStage() {
+  if (S.mode !== "tutorial" || S.done) return false;
+  const st = TUT[S.step];
+  return !!(st && st.id === "get" && S.lid === "open");
+}
+
+/* =========================================================
+   取管引导线状态机（绿色虚线：当前待取管 → 当前空槽位）
+   idle      稳态：虚线指向当前待取管 → 当前空槽位，流动
+   dragging  正在拖当前待取管：状态只记录，不切换虚线，虚线保持可见并继续流动
+   placed    放置成功：虚线停止流动，保留短暂完成反馈（约 250ms）
+   switching 旧虚线淡出；淡出结束后再生成下一条（或 done）
+   done      当前阶段没有引导（最后一支已放回 / 不在取管阶段）
+   ========================================================= */
+const GUIDE_HOLD = 250;    // 放置成功后完成反馈停留（ms）
+const GUIDE_FADE = 170;    // 旧虚线淡出（ms）
+const GUIDE_SPEED = 46;    // 虚线流动速度（px/s，dash 周期 16px）
+const GUIDE = {
+  state: "done",      // idle | dragging | placed | switching | done
+  tubeIdx: -1,        // 当前待取管在 S.tubes 中的下标
+  hole: null,         // 当前待取管所在孔号（虚线源）
+  slot: -1,           // 当前目标空槽位下标（虚线目标）
+  fill: 1,
+  remaining: 0,       // 设定引导时的待取管数（拖拽中保持冻结）
+  flow: 0,            // 流动偏移（px）；flowing=false 时不再推进 → 虚线停在原地
+  flowing: false,
+  alpha: 1,           // 引导整体透明度（淡出用）
+  t: 0                // placed / switching 计时（ms）
+};
+
+function guideClear() {
+  GUIDE.state = "done";
+  GUIDE.tubeIdx = -1; GUIDE.hole = null; GUIDE.slot = -1;
+  GUIDE.remaining = 0; GUIDE.flowing = false; GUIDE.alpha = 0; GUIDE.t = 0;
+}
+function guideSet(p) {
+  GUIDE.state = "idle";
+  GUIDE.tubeIdx = p.idx; GUIDE.hole = p.hole; GUIDE.slot = p.slot;
+  GUIDE.fill = p.fill; GUIDE.remaining = p.remaining;
+  GUIDE.flow = 0; GUIDE.flowing = true; GUIDE.alpha = 1; GUIDE.t = 0;
+}
+/* 当前引导的快照（拖拽/放置反馈/淡出期间沿用旧快照，不随 S.tubes 变化提前切换） */
+function guideInfo() {
+  if (GUIDE.state === "done" || GUIDE.tubeIdx < 0 || GUIDE.hole == null || GUIDE.slot < 0) return null;
+  const h = holeAt(GUIDE.hole);
+  const dst = rackPos(GUIDE.slot, S.tubes.length);
+  return {
+    idx: GUIDE.tubeIdx, hole: GUIDE.hole, slot: GUIDE.slot,
+    fill: GUIDE.fill, remaining: GUIDE.remaining,
+    src: { x: G.cx + h.x, y: G.cy + h.y },
+    dst: { x: dst.x, y: dst.y }
+  };
+}
+/* 文案用的当前状态：拖拽中用冻结快照（避免拖第一支时文案提前变成“还需放回 1 支”），
+   其余时刻直接看真实状态（放置成功后计数立即更新，与管架角标一致） */
+function getStageStatus() {
+  if (GUIDE.state === "dragging") return guideInfo();
+  return nextGetPair();
+}
+/* 与真实状态对齐：只在稳态/idle 时重算；dragging / placed / switching 期间不打断 */
+function guideSync() {
+  const st = GUIDE.state;
+  if (st === "dragging" || st === "placed" || st === "switching") return;
+  const active = inGetStage() && !(S.spin && S.spin.w > 0.035);
+  if (!active) { if (st !== "done") guideClear(); return; }
+  const p = nextGetPair();
+  if (!p) { if (st !== "done") guideClear(); return; }
+  if (st !== "done" && GUIDE.tubeIdx === p.idx && GUIDE.hole === p.hole && GUIDE.slot === p.slot) return;
+  guideSet(p);
+}
+/* 放置成功（正确目标槽位）：虚线停止流动 → 250ms 完成反馈 → 淡出 → 切换下一条 / done */
+function guideMarkPlaced() {
+  if (GUIDE.state === "done" || GUIDE.tubeIdx < 0) return;
+  GUIDE.state = "placed";
+  GUIDE.t = 0;
+  GUIDE.flowing = false;
+  GUIDE.alpha = 1;
+}
+/* 瞄准目标槽位的命中判定（相对槽位中心，随槽位间距自适应） */
+function onGuideTarget(p) {
+  const dst = rackPos(GUIDE.slot, S.tubes.length);
+  return Math.abs(p.x - dst.x) <= 58 && Math.abs(p.y - dst.y) <= 76;
+}
+/* 用 getBoundingClientRect() 动态换算源管 / 目标槽中心（不缓存、不写死坐标） */
+function guideEndpoints() {
+  if (GUIDE.tubeIdx < 0 || GUIDE.hole == null || GUIDE.slot < 0) return null;
+  const r = cv.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return null;
+  const kx = r.width / W, ky = r.height / H;
+  const h = holeAt(GUIDE.hole);
+  const sp = rackPos(GUIDE.slot, S.tubes.length);
+  const from = { x: G.cx + h.x, y: G.cy + h.y };   // 源：当前待取管所在孔中心
+  const to = { x: sp.x, y: sp.y };                  // 目标：当前空槽位中心
+  return {
+    from, to, kx, ky, rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+    screen: {
+      from: { x: r.left + from.x * kx, y: r.top + from.y * ky },
+      to: { x: r.left + to.x * kx, y: r.top + to.y * ky }
+    }
+  };
+}
+function guideBusy() {
+  return inGetStage() || GUIDE.state !== "done";
+}
+function guideVisible() {
+  return GUIDE.state !== "done" && GUIDE.tubeIdx >= 0 && GUIDE.alpha > 0.004 && !!S.tubes[GUIDE.tubeIdx];
+}
+/* 状态机推进（每帧调用，dtMs 为真实毫秒） */
+function updateGuide(dtMs) {
+  if (GUIDE.state === "done") return;
+  const dt = Math.min(80, Math.max(0, dtMs));
+  if (GUIDE.state === "idle" || GUIDE.state === "dragging") {
+    if (GUIDE.flowing) {
+      GUIDE.flow += GUIDE_SPEED * dt / 1000;
+      if (GUIDE.flow >= 1600) GUIDE.flow %= 16;   // 16 = dash 周期，取模不改变视觉
+    }
+    return;
+  }
+  if (GUIDE.state === "placed") {
+    GUIDE.t += dt;
+    if (GUIDE.t >= GUIDE_HOLD) { GUIDE.state = "switching"; GUIDE.t = 0; }
+    return;
+  }
+  if (GUIDE.state === "switching") {
+    GUIDE.t += dt;
+    GUIDE.alpha = Math.max(0, 1 - GUIDE.t / GUIDE_FADE);
+    if (GUIDE.t >= GUIDE_FADE) guideCommitNext();
+  }
+}
+/* 旧虚线淡出结束：重算下一支待取管 + 下一个空槽位，生成新虚线并重新流动 */
+function guideCommitNext() {
+  const p = nextGetPair();
+  if (!p) {
+    guideClear();
+    syncCoach(); syncHud();
+    return;
+  }
+  guideSet(p);
+  syncCoach(); syncHud();
+}
+/* 拖拽开始：只记录状态，不切换虚线 */
+function guideBeginDrag(idx) {
+  if (!inGetStage()) return;
+  if (GUIDE.state === "placed" || GUIDE.state === "switching" || GUIDE.state === "done") return;
+  if (GUIDE.state !== "idle") return;
+  if (idx !== GUIDE.tubeIdx) return;      // 拖的不是当前待取管：引导线保持原样
+  GUIDE.state = "dragging";
+}
+/* 验收用快照：状态、虚线几何（逻辑坐标 + 屏幕坐标）、流动/透明度、叠加层是否可见 */
+function guideSnapshot() {
+  const gp = guideInfo();
+  const ep = guideEndpoints();
+  const np = nextGetPair();
+  const st = S.mode === "tutorial" ? TUT[S.step] : null;
+  const coach = st && st.coach ? (val(st.coach) || {}) : {};
+  const el = $("#demo");
+  return {
+    state: GUIDE.state,
+    stage: inGetStage(),
+    tubeIdx: GUIDE.tubeIdx,
+    hole: GUIDE.hole,
+    slot: GUIDE.slot,
+    remaining: GUIDE.remaining,
+    visible: guideVisible(),
+    overlayShown: el.classList.contains("show"),
+    flowing: GUIDE.state === "idle" || GUIDE.state === "dragging",
+    flow: +GUIDE.flow.toFixed(2),
+    dashOffset: +(-GUIDE.flow).toFixed(2),
+    alpha: +GUIDE.alpha.toFixed(3),
+    t: +GUIDE.t.toFixed(1),
+    hold: GUIDE_HOLD, fade: GUIDE_FADE,
+    from: ep ? ep.from : null,
+    to: ep ? ep.to : null,
+    screenFrom: ep ? ep.screen.from : null,
+    screenTo: ep ? ep.screen.to : null,
+    canvasRect: ep ? ep.rect : null,
+    pair: gp ? { hole: gp.hole, slot: gp.slot, remaining: gp.remaining, from: gp.src, to: gp.dst } : null,
+    nextPair: np ? { idx: np.idx, hole: np.hole, slot: np.slot, remaining: np.remaining } : null,
+    demo: { on: DEMO.on, from: DEMO.from, to: DEMO.to, key: DEMO.key },
+    coachText: coach.text || "",
+    coachHole: coach.hole != null ? coach.hole : null,
+    rackLabel: (() => {
+      const n = S.tubes.length, inRack = S.tubes.filter(t => !t.hole).length;
+      const stillOut = n - inRack;
+      return stillOut === 0 ? `管架 ${inRack} 支` : (inRack === 0 ? "管架已空" : `取管 剩 ${stillOut}`);
+    })(),
+    slots: rackSlots()
+  };
+}
+
+const TASK = {
+  act: "把这批样品装进转子、配平、跑一轮离心，再把样品原样取回来",
+  why: "没有步骤提示，顺序和时间都自己把握；采样全部取回后自动出报告。",
+  key: "按 START 之前，自己判断一下两支管是否配平。"
+};
+
+/* =========================================================
+   3. 日志 / 提示
+   ========================================================= */
+function log(text, kind) {
+  S.log.push({ t: S.t0 ? ((performance.now() - S.t0) / 1000) : 0, text, kind: kind || "" });
+  renderLog();
+}
+function renderLog() {
+  const el = $("#log");
+  el.innerHTML = S.log.slice(-30).map(e => {
+    const mm = String(Math.floor(e.t / 60)).padStart(2, "0");
+    const ss = String(Math.floor(e.t % 60)).padStart(2, "0");
+    return `<li class="${e.kind}"><span class="t">${mm}:${ss}</span><span class="x">${e.text}</span></li>`;
+  }).join("");
+  el.scrollTop = el.scrollHeight;
+  $("#logCount").textContent = S.log.length + " 项";
+}
+
+let toastTimer = 0;
+function toast(text, kind) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.className = "toast on " + (kind || "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, 2100);
+}
+
+/* =========================================================
+   4. 画布：俯视模拟台
+   ========================================================= */
+const cv = $("#sim"), ctx = cv.getContext("2d");
+const dcv = $("#demo"), dctx = dcv.getContext("2d");
+let SL = 1;
+function resizeCanvas() {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  dcv.width = cv.width;
+  dcv.height = cv.height;
+  SL = r.width / W;
+  draw();
+  updateOverlay(0);      // 画布尺寸变化会清空叠加层：立即按新尺寸重画引导虚线，缩放后仍对准
+}
+new ResizeObserver(resizeCanvas).observe($("#stage"));
+
+function sx(x) { return G.cx + x; }
+
+function drawBench() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#f4f2ee"); g.addColorStop(.55, "#ebe8e2"); g.addColorStop(1, "#dcd8cf");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  const r = ctx.createRadialGradient(W * .30, H * .16, 40, W * .44, H * .34, 820);
+  r.addColorStop(0, "rgba(255,255,255,.9)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+
+  // 台面接缝
+  ctx.fillStyle = "rgba(150,145,135,.13)";
+  ctx.fillRect(0, 856, W, 2);
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  ctx.fillRect(0, 858, W, 1);
+}
+
+function drawLid(open) {
+  const cy = 224;
+  ctx.save();
+  // 盖子投在台面上的影子
+  const sh = ctx.createRadialGradient(G.cx, cy + 14, 20, G.cx, cy + 14, 230);
+  sh.addColorStop(0, "rgba(70,66,58,.20)");
+  sh.addColorStop(1, "rgba(70,66,58,0)");
+  ctx.fillStyle = sh;
+  ctx.beginPath(); ctx.ellipse(G.cx, cy + 16, 250, 80, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 盖子内面（翻起后从上方看是一个压扁的椭圆）
+  const g = ctx.createLinearGradient(0, cy - 70, 0, cy + 44);
+  g.addColorStop(0, "#4a4d55"); g.addColorStop(.45, "#2b2d33"); g.addColorStop(1, "#14151a");
+  ctx.beginPath(); ctx.ellipse(G.cx, cy, 238, 70, 0, 0, Math.PI * 2);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.20)"; ctx.lineWidth = 2; ctx.stroke();
+
+  // 内凹面
+  const g2 = ctx.createLinearGradient(0, cy - 44, 0, cy + 40);
+  g2.addColorStop(0, "rgba(255,255,255,.10)"); g2.addColorStop(1, "rgba(0,0,0,.25)");
+  ctx.beginPath(); ctx.ellipse(G.cx, cy + 4, 206, 52, 0, 0, Math.PI * 2);
+  ctx.fillStyle = g2; ctx.fill();
+
+  // PRESS
+  ctx.fillStyle = "rgba(255,255,255,.50)";
+  ctx.font = "600 21px 'Segoe UI',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("P R E S S", G.cx, cy - 2);
+
+  // 黄色警示贴
+  ctx.save();
+  ctx.translate(G.cx + 4, cy + 26); ctx.rotate(-.03);
+  ctx.fillStyle = "#e8c94a";
+  roundRect(-56, -10, 112, 20, 3); ctx.fill();
+  ctx.fillStyle = "rgba(70,58,0,.78)";
+  ctx.font = "600 9px 'Segoe UI',sans-serif";
+  ctx.fillText("运行中禁止开盖", 0, 0);
+  ctx.restore();
+
+  // 铰链
+  ctx.fillStyle = "#c3bdb2";
+  roundRect(G.cx - 92, cy + 50, 184, 13, 4); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.6)";
+  roundRect(G.cx - 88, cy + 52, 176, 4, 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawBody() {
+  ctx.save();
+  // 多层投影，模拟软阴影
+  for (let i = 3; i >= 1; i--) {
+    ctx.beginPath();
+    ctx.ellipse(G.cx, G.cy + 20 + i * 3, G.bodyRX * (.98 + i * .012), G.bodyRY * (.98 + i * .012), 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(96,90,80,${.05 + i * .015})`; ctx.fill();
+  }
+
+  // 机身
+  const g = ctx.createLinearGradient(G.cx - G.bodyRX * .8, G.cy - G.bodyRY, G.cx + G.bodyRX * .6, G.cy + G.bodyRY);
+  g.addColorStop(0, "#fffefb"); g.addColorStop(.42, "#f6f3ee");
+  g.addColorStop(.78, "#ebe6dd"); g.addColorStop(1, "#d6d0c5");
+  ctx.beginPath(); ctx.ellipse(G.cx, G.cy, G.bodyRX, G.bodyRY, 0, 0, Math.PI * 2);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(158,150,136,.45)"; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // 顶部高光
+  ctx.beginPath(); ctx.ellipse(G.cx, G.cy - 6, G.bodyRX, G.bodyRY, 0, Math.PI * 1.06, Math.PI * 1.94);
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 5; ctx.stroke();
+
+  // 面板锁扣小方块（正面中央）
+  ctx.fillStyle = "rgba(180,178,170,.9)";
+  roundRect(G.cx - 13, G.cy + G.bodyRY - 44, 26, 16, 3); ctx.fill();
+  ctx.fillStyle = "rgba(120,118,110,.55)";
+  roundRect(G.cx - 8, G.cy + G.bodyRY - 39, 16, 6, 2); ctx.fill();
+
+  // 开口
+  ctx.beginPath(); ctx.arc(G.cx, G.cy, G.rimR, 0, Math.PI * 2);
+  ctx.fillStyle = "#fbf9f6"; ctx.fill();
+  ctx.strokeStyle = "rgba(166,158,144,.55)"; ctx.lineWidth = 2; ctx.stroke();
+
+  // 腔内
+  const cg = ctx.createRadialGradient(G.cx - 30, G.cy - 60, 30, G.cx, G.cy, G.cavR);
+  cg.addColorStop(0, "#f2efe9"); cg.addColorStop(.6, "#e4dfd6");
+  cg.addColorStop(.92, "#cfc8bc"); cg.addColorStop(1, "#bdb6a9");
+  ctx.beginPath(); ctx.arc(G.cx, G.cy, G.cavR, 0, Math.PI * 2);
+  ctx.fillStyle = cg; ctx.fill();
+
+  // 内圈阴影
+  ctx.beginPath(); ctx.arc(G.cx, G.cy, G.cavR - 3, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(120,112,98,.22)"; ctx.lineWidth = 7; ctx.stroke();
+  ctx.restore();
+}
+
+function platePath() {
+  const h = G.half, c = G.cut;
+  ctx.beginPath();
+  ctx.moveTo(-h + c, -h); ctx.lineTo(h - c, -h); ctx.lineTo(h, -h + c);
+  ctx.lineTo(h, h - c); ctx.lineTo(h - c, h); ctx.lineTo(-h + c, h);
+  ctx.lineTo(-h, h - c); ctx.lineTo(-h, -h + c); ctx.closePath();
+}
+
+function drawRotor() {
+  ctx.save();
+  ctx.translate(G.cx, G.cy);
+
+  // 转子投影（偏右下）
+  ctx.save();
+  ctx.translate(7, 11);
+  ctx.filter = "none";
+  platePath(); ctx.fillStyle = "rgba(70,64,56,.22)"; ctx.fill();
+  ctx.restore();
+
+  rotorPlate();
+  rotorHoles(false);
+  ctx.restore();
+
+  drawNumbers();
+}
+
+function tubeColor(t) { return t.fill >= .75 ? "#8fc9f0" : "#f0c48a"; }
+function tubeFillName(t) { return t.fill >= .75 ? "满量" : "半量"; }
+
+function drawTubeTop(x, y, fill, r) {
+  r = r || (G.holeR + 1.6);
+  ctx.beginPath(); ctx.arc(x, y, r + 2.2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fill();        // 孔口阴影
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#f2f7fa"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r * .66, 0, Math.PI * 2);
+  ctx.fillStyle = fill >= .75 ? "rgba(133,196,240,.98)" : "rgba(238,188,120,.98)";
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(x - r * .26, y - r * .28, r * .24, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
+}
+
+function rackRect() {
+  const n = Math.max(1, S.tubes.length);
+  const w = Math.min(720, Math.max(300, n * 116 + 150));
+  return { x: G.cx - w / 2, y: G.rack.y, w, h: G.rack.h };
+}
+
+function rackPos(i, n) {
+  const R = rackRect();
+  const step = Math.min(116, (R.w - 150) / Math.max(1, n - 1 || 1));
+  const x0 = G.cx - step * (n - 1) / 2;
+  return { x: x0 + step * i, y: R.y + 112 };
+}
+
+function drawRack() {
+  const R = rackRect();
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(G.cx, R.y + R.h - 6, R.w * .42, 16, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(96,90,80,.10)"; ctx.fill();
+
+  roundRect(R.x, R.y, R.w, R.h, 18);
+  const rg = ctx.createLinearGradient(0, R.y, 0, R.y + R.h);
+  rg.addColorStop(0, "#eef1f4"); rg.addColorStop(1, "#d7dde3");
+  ctx.fillStyle = rg; ctx.fill();
+  ctx.strokeStyle = "rgba(148,158,168,.75)"; ctx.lineWidth = 2; ctx.stroke();
+
+  // 槽位
+  const n = S.tubes.length;
+  for (let i = 0; i < n; i++) {
+    const p = rackPos(i, n);
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    roundRect(p.x - 26, p.y - 56, 52, 112, 10);
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill();
+    ctx.strokeStyle = "rgba(158,170,180,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = "rgba(74,88,100,.8)";
+  ctx.font = "600 13px 'Segoe UI',sans-serif";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("管架  0.2 mL", R.x + 20, R.y + 12);
+  ctx.textAlign = "right";
+  const inRack = S.tubes.filter(t => !t.hole).length;
+  const stillOut = n - inRack;                       // 还没放回管架的支数（与转子剩余一致）
+  const rl = stillOut === 0
+    ? `管架 ${inRack} 支`
+    : (inRack === 0 ? "管架已空" : `取管 剩 ${stillOut}`);
+  ctx.fillText(rl, R.x + R.w - 20, R.y + 12);
+
+  for (let i = 0; i < n; i++) {
+    const t = S.tubes[i];
+    if (t.hole) continue;
+    const p = rackPos(i, n);
+    if (S.drag && S.drag.idx === i) continue;
+    drawTubeSide(p.x, p.y, t);
+  }
+
+  // 取管阶段：只给「当前空槽位」画虚线占位 + 接收高亮环；全部由 GUIDE 状态机驱动
+  // （流动 → 放置成功冻结 + 扩散反馈 → 淡出；最后一支放完淡出后不再出现）
+  const gp = guideInfo();
+  if (gp && GUIDE.alpha > 0.004) {
+    const p = rackPos(GUIDE.slot, n);
+    const ga = Math.max(0, Math.min(1, GUIDE.alpha));
+    const placed = GUIDE.state === "placed";
+    ctx.save();
+    ctx.globalAlpha = ga;
+    // 槽位虚线框 + 内圈（随 flow 流动；placed 后 flow 冻结 → 停在原地）
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -GUIDE.flow;
+    ctx.strokeStyle = "rgba(22,150,112,.95)";
+    ctx.lineWidth = placed ? 3 : 2.4;
+    roundRect(p.x - 30, p.y - 62, 60, 124, 12);
+    ctx.stroke();
+    ctx.setLineDash([5, 6]);
+    ctx.lineDashOffset = -GUIDE.flow;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+    // 接收环（实线外圈）
+    ctx.beginPath(); ctx.arc(p.x, p.y, 32, 0, Math.PI * 2);
+    ctx.strokeStyle = placed ? "rgba(22,150,112,.95)" : "rgba(22,150,112,.45)";
+    ctx.lineWidth = placed ? 3.4 : 3; ctx.stroke();
+    // 放置成功：短暂完成反馈 —— 扩散脉冲（不流动）
+    if (placed) {
+      const k = Math.min(1, GUIDE.t / GUIDE_HOLD);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 32 + k * 26, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(22,150,112,${((1 - k) * .8).toFixed(3)})`;
+      ctx.lineWidth = 3.6; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawTubeSide(x, y, t) {
+  const w = 34, h = 106, top = y - h / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y + h / 2 - 2, w * .62, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(80,80,80,.18)"; ctx.fill();
+
+  // 管身（锥形底）
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, top + 20);
+  ctx.lineTo(x + w / 2, top + 20);
+  ctx.lineTo(x + w / 2, top + h - 34);
+  ctx.quadraticCurveTo(x + w / 2, top + h - 8, x, top + h - 6);
+  ctx.quadraticCurveTo(x - w / 2, top + h - 8, x - w / 2, top + h - 34);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(240,247,252,.94)"; ctx.fill();
+  ctx.strokeStyle = "rgba(150,168,184,.9)"; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // 液体
+  ctx.save();
+  ctx.beginPath();
+  const lh = (h - 44) * t.fill;
+  ctx.moveTo(x - w / 2 + 3, top + 22);
+  ctx.lineTo(x + w / 2 - 3, top + 22);
+  ctx.lineTo(x + w / 2 - 3, top + 22 + lh);
+  ctx.quadraticCurveTo(x + w / 2 - 3, top + 24 + lh, x, top + 26 + lh);
+  ctx.quadraticCurveTo(x - w / 2 + 3, top + 24 + lh, x - w / 2 + 3, top + 22 + lh);
+  ctx.closePath();
+  ctx.fillStyle = tubeColor(t); ctx.globalAlpha = .9; ctx.fill();
+  ctx.restore();
+
+  // 液面
+  ctx.beginPath(); ctx.moveTo(x - w / 2 + 3.5, top + 24 + (h - 44) * t.fill);
+  ctx.lineTo(x + w / 2 - 3.5, top + 24 + (h - 44) * t.fill);
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // 盖
+  roundRect(x - w / 2 - 2, top + 2, w + 4, 20, 5);
+  ctx.fillStyle = "#cfdae4"; ctx.fill();
+  ctx.strokeStyle = "rgba(150,166,180,.95)"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - w / 2 + 2, top + 8); ctx.lineTo(x + w / 2 - 2, top + 8);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.4; ctx.stroke();
+
+  // 标签条
+  roundRect(x - 7, top + 34, 14, 12, 3);
+  ctx.fillStyle = t.fill >= .75 ? "rgba(64,128,176,.85)" : "rgba(188,132,52,.85)";
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGhost() {
+  if (!S.drag) return;
+  const { x, y, fill } = S.drag;
+  ctx.save();
+  ctx.globalAlpha = .95;
+  ctx.beginPath(); ctx.arc(x, y + 4, G.tubeR + 6, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fill();
+  drawTubeTop(x, y, fill, G.tubeR + 2);
+  ctx.restore();
+}
+
+function holeRing(h, color, width, dash, r) {
+  ctx.save();
+  ctx.translate(G.cx + h.x, G.cy + h.y);
+  ctx.beginPath(); ctx.arc(0, 0, r || 20, 0, Math.PI * 2);
+  if (dash) ctx.setLineDash(dash);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+  ctx.restore();
+}
+
+function drawHints() {
+  // 取管引导环（源：当前待取管所在孔）：由 GUIDE 驱动；
+  // 即使教程已进入完成态，也要把最后一支的停止反馈 / 淡出画完
+  const gp = guideInfo();
+  if (gp && GUIDE.alpha > 0.004) {
+    const h = holeAt(GUIDE.hole);
+    const placed = GUIDE.state === "placed";
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, GUIDE.alpha));
+    ctx.save();
+    ctx.translate(G.cx + h.x, G.cy + h.y);
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.setLineDash([5, 5]);
+    ctx.lineDashOffset = -GUIDE.flow;
+    ctx.strokeStyle = placed ? "rgba(22,150,112,1)" : "rgba(22,150,112,.95)";
+    ctx.lineWidth = placed ? 4 : 3.4;
+    ctx.stroke();
+    if (placed) {
+      const k = Math.min(1, GUIDE.t / GUIDE_HOLD);
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(0, 0, 21 + k * 14, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(22,150,112,${((1 - k) * .7).toFixed(3)})`;
+      ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+  if (S.mode !== "tutorial" || S.done) return;
+  const st = TUT[S.step];
+  if (!st) return;
+
+  // 取管阶段：孔位 / 槽位高亮已由 GUIDE 画好，这里不再重复
+  if (st.id === "get" && S.lid === "open" && !S.spin) return;
+
+  const coach = val(st.coach) || {};
+
+  // 第一支：任意孔都可以 —— 所有空孔一起淡淡描一圈
+  if (coach.any) {
+    for (const h of HOLES) {
+      if (S.tubes.some(t => t.hole === h.n)) continue;
+      holeRing(h, "rgba(23,138,104,.42)", 2.2, [4, 5], 15);
+    }
+  }
+
+  // 指定孔：强高亮；有已放的管时画「过中心」的对称线
+  if (coach.hole != null) {
+    if (S.tubes.some(t => t.hole === coach.hole)) return;
+    const h = holeAt(coach.hole);
+    const f = S.tubes.find(t => t.hole);
+    if (f) {
+      const a = holeAt(f.hole);
+      ctx.save();
+      // 对称轴
+      ctx.setLineDash([7, 7]);
+      ctx.strokeStyle = "rgba(26,143,107,.7)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(G.cx + a.x, G.cy + a.y);
+      ctx.lineTo(G.cx + h.x, G.cy + h.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 中心点 + 「关于中心对称」标签
+      ctx.beginPath(); ctx.arc(G.cx, G.cy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(G.cx, G.cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(20,120,92,.95)"; ctx.fill();
+
+      const label = "关于中心对称";
+      ctx.font = "700 12px 'Segoe UI','Microsoft YaHei',sans-serif";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const lw = ctx.measureText(label).width;
+      const bx = G.cx + 14, by = G.cy - 34;
+      roundRect(bx - 6, by - 11, lw + 12, 22, 6);
+      ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.fill();
+      ctx.strokeStyle = "rgba(26,143,107,.55)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#12664e";
+      ctx.fillText(label, bx, by);
+      ctx.restore();
+    }
+    holeRing(h, "rgba(22,150,112,.95)", 3.5, [5, 5], 21);
+  }
+}
+
+/* 板面 + 内侧倒角 + 内六孔 + 轴心（调用前已 translate 到轴心、rotate 到当前角度） */
+function rotorPlate() {
+  platePath();
+  const g = ctx.createLinearGradient(-G.half, -G.half, G.half, G.half);
+  g.addColorStop(0, "#454851"); g.addColorStop(.35, "#2b2e35");
+  g.addColorStop(.75, "#1c1e23"); g.addColorStop(1, "#121317");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 2.2; ctx.stroke();
+
+  // 内侧倒角
+  ctx.save();
+  ctx.scale(.965, .965);
+  platePath();
+  ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+
+  // 内六孔
+  for (let k = 0; k < 6; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 3;
+    const x = Math.cos(a) * G.innerR, y = Math.sin(a) * G.innerR;
+    ctx.beginPath(); ctx.arc(x, y, G.innerHoleR, 0, Math.PI * 2);
+    ctx.fillStyle = "#08090b"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+
+  // 轴心
+  const hg = ctx.createRadialGradient(-8, -10, 4, 0, 0, G.hubR);
+  hg.addColorStop(0, "#3d4149"); hg.addColorStop(1, "#141519");
+  ctx.beginPath(); ctx.arc(0, 0, G.hubR, 0, Math.PI * 2);
+  ctx.fillStyle = hg; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.20)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, G.hubR * .56, 0, Math.PI * 2);
+  ctx.fillStyle = "#23262c"; ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-4, -5, 13, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fill();
+}
+
+/* 32 个孔（withTubes 时连管一起画），同坐标系 */
+function rotorHoles(withTubes) {
+  for (const h of HOLES) {
+    ctx.beginPath(); ctx.arc(h.x, h.y, G.holeR, 0, Math.PI * 2);
+    ctx.fillStyle = "#07080a"; ctx.fill();
+    ctx.strokeStyle = "rgba(190,200,212,.30)"; ctx.lineWidth = 1.4; ctx.stroke();
+    if (withTubes) {
+      const t = S.tubes.find(x => x.hole === h.n);
+      if (t) { drawTubeTop(h.x, h.y, t.fill); continue; }
+    }
+    // 孔口高光
+    ctx.beginPath(); ctx.arc(h.x, h.y, G.holeR - 1, Math.PI * 1.05, Math.PI * 1.45);
+    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+}
+
+/* 编号：画在板外的腔底上，始终竖直 */
+function drawNumbers() {
+  ctx.save();
+  ctx.font = "700 11.5px 'Cascadia Mono',Consolas,monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const h of HOLES) {
+    const x = G.cx + h.x + h.ox * 34, y = G.cy + h.y + h.oy * 34;
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fillText(String(h.n), x + .8, y + .8);
+    ctx.fillStyle = "rgba(58,68,80,.92)";
+    ctx.fillText(String(h.n), x, y);
+  }
+  ctx.restore();
+}
+
+/* 开盖后仍在惯性转动的转子：整体按角度旋转，慢速下就是平滑转动 */
+function drawRotorSpin() {
+  const a = S.spin.a;
+  ctx.save();
+  ctx.translate(G.cx, G.cy);
+  ctx.rotate(a);
+
+  // 影子（跟着板一起转）
+  ctx.save(); ctx.translate(7, 11);
+  platePath(); ctx.fillStyle = "rgba(70,64,56,.20)"; ctx.fill(); ctx.restore();
+
+  rotorPlate();
+  rotorHoles(true);
+  ctx.restore();
+
+  drawNumbers();
+}
+
+function draw() {
+  if (!cv.width) return;
+  guideSync();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const k = (cv.width / W);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+
+  drawBench();
+  if (S.lid === "open") drawLid(true);
+  drawBody();
+
+  if (S.spin && S.spin.w > 0.06) {
+    drawRotorSpin();
+  } else {
+    drawRotor();
+    for (const t of S.tubes) {
+      if (!t.hole) continue;
+      const h = holeAt(t.hole);
+      drawTubeTop(G.cx + h.x, G.cy + h.y, t.fill);
+    }
+    drawHints();
+    if (S.drag && S.hover != null && !inGetStage()) {
+      const hh = holeAt(S.hover);
+      holeRing(hh, S.tubes.some(x => x.hole === S.hover) ? "rgba(255,123,114,.92)" : "rgba(22,150,112,.95)", 3.2, null, 20);
+    }
+  }
+  drawRack();
+  drawGhost();
+}
+
+/* =========================================================
+   4b. 拖管示范动画（透明层，叠在模拟台上）
+   ========================================================= */
+const DEMO = { on: false, t: 0, from: null, to: null, fill: 1, key: "" };
+const DEMO_CYC = 2.9;
+const DEMO_GO = 0.35, DEMO_TRAVEL = 1.35;
+
+function demoTarget() {
+  if (S.mode !== "tutorial" || S.done) return null;
+  if (S.spin) return null;                 // 转子还在惯性转动：不引导伸手
+  const st = TUT[S.step];
+  if (!st) return null;
+  const coach = val(st.coach) || {};
+  const n = S.tubes.length;
+
+  // 取管：由 GUIDE 引导线状态机单独负责，这里不再跑幽灵示范
+  if (st.id === "get") return null;
+
+  // 放管：从管架到孔
+  const idx = S.tubes.findIndex(t => !t.hole);
+  if (idx < 0) return null;
+  const rp = rackPos(idx, n);
+  let hole = null;
+  if (coach.hole != null) hole = holeAt(coach.hole);
+  else if (coach.any) {
+    // 任意孔：示范离这支管最近的那个空孔
+    let bd = 1e9;
+    for (const h of HOLES) {
+      if (S.tubes.some(t => t.hole === h.n)) continue;
+      const d = Math.hypot(G.cx + h.x - rp.x, G.cy + h.y - rp.y);
+      if (d < bd) { bd = d; hole = h; }
+    }
+  }
+  if (!hole) return null;
+  return { from: { x: rp.x, y: rp.y }, to: { x: G.cx + hole.x, y: G.cy + hole.y }, fill: S.tubes[idx].fill };
+}
+
+/* 叠层统一重绘：引导虚线（取管阶段）+ 幽灵示范（其余教学步骤），同一帧只清一次，
+   不会出现多条线叠加或旧动画残留 */
+function updateOverlay(dt) {
+  const el = $("#demo");
+  if (S.view !== "sim") {
+    DEMO.on = false; DEMO.key = "";
+    if (el.classList.contains("show")) clearOverlay(el);
+    return;
+  }
+  // 幽灵示范：拖拽中、或取管阶段（由 GUIDE 接管）时不跑
+  const tg = (!S.drag && !guideBusy()) ? demoTarget() : null;
+  if (tg) {
+    const key = `${Math.round(tg.from.x)},${Math.round(tg.from.y)}>${Math.round(tg.to.x)},${Math.round(tg.to.y)}`;
+    if (key !== DEMO.key) { DEMO.key = key; DEMO.t = 0; }
+    DEMO.on = true;
+    DEMO.from = tg.from; DEMO.to = tg.to; DEMO.fill = tg.fill;
+    DEMO.t += dt;
+  } else {
+    DEMO.on = false; DEMO.key = "";
+  }
+
+  const guideOn = guideVisible();
+  if (!guideOn && !DEMO.on) { if (el.classList.contains("show")) clearOverlay(el); return; }
+  el.classList.add("show");
+  dctx.setTransform(1, 0, 0, 1, 0, 0);
+  dctx.clearRect(0, 0, dcv.width, dcv.height);
+  if (guideOn) drawGuideLine();
+  if (DEMO.on) drawDemoGhost();
+}
+function clearOverlay(el) {
+  el.classList.remove("show");
+  dctx.setTransform(1, 0, 0, 1, 0, 0);
+  dctx.clearRect(0, 0, dcv.width, dcv.height);
+}
+
+/* 取管引导虚线：源管孔中心 → 目标空槽位中心（每帧经 guideEndpoints() 按实时 rect 重算）
+   - idle / dragging：虚线流动（flow 推进），拖动过程中一直存在
+   - placed：flow 冻结 → 虚线停在原地，加粗做完成反馈
+   - switching：不再流动，alpha 淡出
+   - done：不绘制 */
+function drawGuideLine() {
+  if (GUIDE.state === "done" || GUIDE.alpha <= 0.004) return;
+  const ep = guideEndpoints();
+  if (!ep) return;
+  const k = dcv.width / W;
+  const a = Math.max(0, Math.min(1, GUIDE.alpha));
+  const placed = GUIDE.state === "placed";
+  const dx = ep.to.x - ep.from.x, dy = ep.to.y - ep.from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  // 两端让开高亮环：从源孔环外起，画到目标接收环外
+  const inset = len > 110;
+  const s = inset ? { x: ep.from.x + ux * 25, y: ep.from.y + uy * 25 } : ep.from;
+  const tip = inset ? { x: ep.to.x - ux * 38, y: ep.to.y - uy * 38 } : ep.to;
+  const bodyEnd = { x: tip.x - ux * 9, y: tip.y - uy * 9 };
+
+  dctx.save();
+  dctx.setTransform(k, 0, 0, k, 0, 0);
+  dctx.lineCap = "round";
+  dctx.lineJoin = "round";
+
+  // 柔光底衬（跟随同一偏移流动）
+  dctx.globalAlpha = 0.16 * a;
+  dctx.setLineDash([8, 8]);
+  dctx.lineDashOffset = -GUIDE.flow;
+  dctx.strokeStyle = "#169670";
+  dctx.lineWidth = 8;
+  dctx.beginPath(); dctx.moveTo(s.x, s.y); dctx.lineTo(bodyEnd.x, bodyEnd.y); dctx.stroke();
+
+  // 主虚线：flow 停止推进时虚线停在原地（placed / switching）
+  dctx.globalAlpha = (placed ? 0.98 : 0.88) * a;
+  dctx.setLineDash([8, 8]);
+  dctx.lineDashOffset = -GUIDE.flow;
+  dctx.strokeStyle = "#129a70";
+  dctx.lineWidth = placed ? 3.6 : 2.8;
+  dctx.beginPath(); dctx.moveTo(s.x, s.y); dctx.lineTo(bodyEnd.x, bodyEnd.y); dctx.stroke();
+
+  // 目标端箭头（指向槽位；不使用流动偏移）
+  if (inset) {
+    dctx.setLineDash([]);
+    dctx.lineDashOffset = 0;
+    dctx.globalAlpha = a;
+    dctx.fillStyle = "#129a70";
+    dctx.beginPath();
+    dctx.moveTo(tip.x, tip.y);
+    dctx.lineTo(bodyEnd.x - uy * 6.2, bodyEnd.y + ux * 6.2);
+    dctx.lineTo(bodyEnd.x + uy * 6.2, bodyEnd.y - ux * 6.2);
+    dctx.closePath();
+    dctx.fill();
+  }
+  dctx.restore();
+}
+
+function eased(p) {
+  return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+}
+
+function drawDemoGhost() {
+  const t = DEMO.t % DEMO_CYC;
+  const p = Math.max(0, Math.min(1, (t - DEMO_GO) / DEMO_TRAVEL));
+  const e = eased(p);
+  const f = DEMO.from, to = DEMO.to;
+  const x = f.x + (to.x - f.x) * e;
+  const y = f.y + (to.y - f.y) * e;
+  let a = 1;
+  if (t < 0.28) a = t / 0.28;
+  if (t > DEMO_CYC - 0.34) a = Math.max(0, (DEMO_CYC - t) / 0.34);
+  a = Math.max(0, Math.min(1, a));
+
+  const k = dcv.width / W;
+  dctx.setTransform(k, 0, 0, k, 0, 0);
+
+  // 路径
+  dctx.save();
+  dctx.globalAlpha = a * .55;
+  dctx.setLineDash([6, 9]);
+  dctx.strokeStyle = "rgba(23,138,104,.9)";
+  dctx.lineWidth = 2.4;
+  dctx.beginPath(); dctx.moveTo(f.x, f.y); dctx.lineTo(to.x, to.y); dctx.stroke();
+  dctx.restore();
+
+  // 到达脉冲
+  if (p >= 1) {
+    const ph = Math.min(1, (t - DEMO_GO - DEMO_TRAVEL) / 1.0);
+    dctx.save();
+    dctx.globalAlpha = a * (1 - ph) * .85;
+    dctx.beginPath(); dctx.arc(to.x, to.y, 15 + ph * 16, 0, Math.PI * 2);
+    dctx.strokeStyle = "rgba(23,138,104,1)"; dctx.lineWidth = 3; dctx.stroke();
+    dctx.restore();
+  }
+
+  // 幽灵管（半透明 + 虚线外圈，读作「示范」而不是「已放好」）
+  dctx.save();
+  dctx.globalAlpha = a * .8;
+  dctx.beginPath(); dctx.arc(x, y + 4, 15, 0, Math.PI * 2);
+  dctx.fillStyle = "rgba(0,0,0,.18)"; dctx.fill();
+  dctx.beginPath(); dctx.arc(x, y, 11.5, 0, Math.PI * 2);
+  dctx.fillStyle = "#f4f9fc"; dctx.fill();
+  dctx.strokeStyle = "rgba(255,255,255,.9)"; dctx.lineWidth = 1.4; dctx.stroke();
+  dctx.beginPath(); dctx.arc(x, y, 7.6, 0, Math.PI * 2);
+  dctx.fillStyle = DEMO.fill >= .75 ? "rgba(133,196,240,.95)" : "rgba(238,188,120,.95)";
+  dctx.fill();
+  dctx.setLineDash([4, 4]);
+  dctx.beginPath(); dctx.arc(x, y, 18, 0, Math.PI * 2);
+  dctx.strokeStyle = "rgba(77,224,176,.85)"; dctx.lineWidth = 1.8; dctx.stroke();
+  dctx.restore();
+
+  // 指针
+  dctx.save();
+  dctx.globalAlpha = a;
+  dctx.translate(x + 12, y + 7);
+  dctx.scale(.92, .92);
+  dctx.beginPath();
+  dctx.moveTo(0, 0); dctx.lineTo(0, 19); dctx.lineTo(5.2, 14.8);
+  dctx.lineTo(8.6, 22.2); dctx.lineTo(12, 20.7); dctx.lineTo(8.6, 13.4); dctx.lineTo(15.4, 13);
+  dctx.closePath();
+  dctx.fillStyle = "#fff"; dctx.fill();
+  dctx.strokeStyle = "#0b1016"; dctx.lineWidth = 1.6; dctx.stroke();
+  dctx.restore();
+}
+
+/* =========================================================
+   5. 视图切换
+   ========================================================= */
+function updateSrcTag() {
+  const t = $("#srcTag");
+  t.classList.toggle("clip", S.view === "clip");
+  if (S.view === "sim") t.textContent = "模拟台";
+  else if (S.view === "clip") t.textContent = "实拍 · " + ((S.lastSrc || {}).label || "片段");
+  else t.textContent = "实拍 00:04.3";
+}
+
+function setView(v) {
+  S.view = v;
+  $("#frontImg").classList.toggle("show", v === "front");
+  $("#panelUI").classList.toggle("show", v === "front");
+  $("#sim").classList.toggle("show", v === "sim");
+  $("#clip").classList.toggle("show", v === "clip");
+  $("#refThumb").classList.toggle("on", v === "sim");
+  if (v !== "clip") { const c = $("#clip"); c.pause(); }
+  if (v === "sim") draw();
+  syncPanel();
+  updateSrcTag();
+}
+
+let clipToken = 0;
+function playClip(name, meta, cb) {
+  const c = $("#clip");
+  const my = ++clipToken;
+  let done = false;
+  const finish = () => {
+    if (done || my !== clipToken) return;
+    done = true;
+    c.removeEventListener("ended", finish);
+    c.onerror = null;
+    cb && cb();
+  };
+  c.onerror = () => finish();
+  c.addEventListener("ended", finish, { once: true });
+  c.src = "media/" + name + ".mp4";
+  c.currentTime = 0;
+  S.lastSrc = meta;
+  if (meta && meta.cap) $("#capL").innerHTML = meta.cap;
+  $("#coach").classList.remove("on");
+  $("#ring").classList.remove("on");
+  setView("clip");
+  const p = c.play();
+  if (p && p.catch) p.catch(() => setTimeout(finish, 320));
+  setTimeout(finish, 5200);   // 兜底：文件缺失也不能卡住
+}
+
+/* =========================================================
+   6. 机械动作
+   ========================================================= */
+function openLid() {
+  if (S.lid === "open") return;
+  if (S.phase === "run") {
+    // 转够 5 秒才允许开盖；开盖即停机（本机开盖自动暂停）
+    if (S.runT < RUN_MIN) {
+      beepDeny(); shake();
+      if (S.mode === "task") {
+        // 任务模式不报秒数：让用户自己估时间
+        toast("还没转够 —— 再等一会儿", "bad");
+        log("运行中尝试开盖：时间不够", "bad");
+      } else {
+        const left = Math.ceil(RUN_MIN - S.runT);
+        toast(`再转 ${left} 秒才能开盖`, "bad");
+        log(`运行中尝试开盖，还差 ${left} 秒`, "bad");
+      }
+      return;
+    }
+    // 开盖即刻停机：转速直接归零，不显示下降过程
+    S.phase = "stopped";
+    S.rpm = 0;
+    S.acts.autoStop = true;
+    S.acts.openAfterRun = true;
+    motorOff();
+    $("#stage").classList.remove("running");
+    $("#runHud").classList.remove("on");
+    $("#btnStart").classList.remove("run");
+    log("按盖顶：开盖自动停机", "ok");
+    syncPanel();
+  }
+
+  S.acts.open = true;
+  // 刚跑过：用这次实验的实拍（手按住盖顶 → 盖子弹开），再进俯视图看转子惯性停稳
+  const afterRun = S.acts.start && !S.acts.spinDone;
+  playClip(
+    afterRun ? "lid_open_run" : "lid_open",
+    afterRun
+      ? { label: "开盖 · 开盖即停", src: "RayNeo 02:07.8", cap: "<b>按压盖顶</b> · 开盖即停机，转子还在惯性转" }
+      : { label: "开盖", src: "ceti 00:00.4", cap: "<b>按压盖顶</b> · 盖子自己弹开" },
+    () => {
+      S.lid = "open"; S.phase = "idle";
+      $("#runHud").classList.remove("on");
+      $("#runHud").classList.remove("ready");
+      $("#btnStart").classList.remove("run");
+      if (afterRun) {
+        // 开盖瞬间转速已经清零，但转子还有惯性：慢慢转到停
+        S.spin = { a: Math.PI - SPIN_W0 * SPIN_TAU, w: SPIN_W0 };
+        S.acts.spinDone = true;
+        $("#capL").innerHTML = "<b>盖子已弹开 · 已停机</b> · 转子靠惯性慢慢停稳";
+      } else {
+        $("#capL").innerHTML = "<b>盖子已弹开</b> · 转子露出来了";
+      }
+      setView("sim");
+      beepOk();
+      log(afterRun ? "开盖（按压盖顶）· 已停机，转子惯性停稳" : "开盖（按压盖顶）", "ok");
+      draw(); syncCoach(); syncHud(); advance();
+    }
+  );
+}
+
+function closeLid() {
+  if (S.lid !== "open") return;
+  if (S.drag) return;
+  if (S.spin) { beepDeny(); toast("等转子停稳再合盖", "bad"); return; }
+  playClip("lid_close", { label: "合盖", src: "RayNeo 01:51.8" }, () => {
+    S.lid = "closed";
+    setView("front");
+    beepOk();
+    $("#capL").innerHTML = "<b>盖子已合到位</b> · 联锁闭合，可以上机";
+    log("合盖到位", "ok");
+    syncPanel(); syncCoach(); syncHud(); advance();
+  });
+}
+
+function startRun() {
+  if (S.phase === "run") { beepDeny(); toast("已经在转了 —— 开盖会自动停机", ""); return; }
+  if (S.lid !== "closed") { beepDeny(); toast("盖子没合，先合盖", "bad"); return; }
+
+  const chk = checkLoad();
+  S.acts.loaded = S.tubes.filter(t => t.hole).length;
+  S.result = chk;
+  if (!chk.ok) {
+    beepErr();
+    setFault(chk);
+    shake();
+    return;
+  }
+  setFaultClear();
+  S.phase = "run"; S.runT = 0; S.rpm = 0;
+  S.acts.start = true;
+  motorOn();
+  $("#stage").classList.add("running");
+  if (S.mode !== "task") $("#runHud").classList.add("on");   // 任务模式不显示计时
+  $("#btnStart").classList.add("run");
+  beepOk();
+  $("#capL").innerHTML = `<b>启动</b> · 配平通过（偏心 ${(chk.imb * 100).toFixed(1)}%）`;
+  log(`启动 ${S.set} rpm，配平通过`, "ok");
+  $("#resultCard").hidden = false;
+  $("#resultTag").textContent = "通过";
+  $("#resultTag").style.color = "#1b7a5c";
+  $("#resultText").innerHTML = `偏心 <b>${(chk.imb * 100).toFixed(1)}%</b>（阈值 5%），${S.tubes.filter(t => t.hole).length} 支管，力矩基本抵消。`;
+  syncPanel(); syncHud(); syncCoach(); advance();
+}
+
+
+function setFaultClear() {
+  S.fault = null;
+  $("#resultCard").hidden = true;
+  $("#resultTag").textContent = "";
+  $("#resultText").textContent = "";
+  $("#lcd").classList.remove("off");
+  syncPanel();
+}
+
+function setFault(chk) {
+  S.phase = "idle";
+  S.fault = chk;
+  S.acts.fail = (S.acts.fail || 0) + 1;
+  $("#resultCard").hidden = false;
+  $("#resultTag").textContent = chk.code;
+  $("#resultTag").style.color = "#b23a2e";
+  $("#resultText").innerHTML = `<b>${chk.code}</b> · ${chk.msg}`;
+  $("#capL").innerHTML = `<b style="color:#ffb3ad">${chk.code} 配平失败</b> · ${chk.short}`;
+  $("#lcdDigits").textContent = chk.code;
+  $("#lcd").classList.add("off");
+  setTimeout(() => { S.fault = null; syncPanel(); }, 2400);
+  log(`${chk.code} 配平失败：${chk.short}`, "bad");
+  toast(chk.code + " · " + chk.short, "bad");
+  draw(); syncHud(); advance();
+}
+
+function shake() {
+  const st = $("#stage");
+  st.animate(
+    [{ transform: "translateX(0)" }, { transform: "translateX(-5px)" },
+     { transform: "translateX(4px)" }, { transform: "translateX(-3px)" },
+     { transform: "translateX(0)" }],
+    { duration: 240, easing: "ease-out" }
+  );
+}
+
+/* =========================================================
+   7. 配平判定
+   ========================================================= */
+function checkLoad() {
+  const placed = S.tubes.filter(t => t.hole);
+  if (placed.length === 0) {
+    return { ok: false, code: "E-02", msg: "转子里一支管都没有，空转没有意义。", short: "转子是空的" };
+  }
+  if (placed.length % 2) {
+    return { ok: false, code: "E-02", msg: `装了 ${placed.length} 支，单数无法两两对位。`, short: `${placed.length} 支是单数` };
+  }
+
+  let sxm = 0, sym = 0, sum = 0;
+  const mm = 82 / (2 * G.half);
+  const pts = [];
+  for (const t of placed) {
+    const h = holeAt(t.hole);
+    const x = h.x * mm, y = h.y * mm;
+    const m = M_TUBE + M_LIQ * t.fill;
+    const d = Math.hypot(x, y) || 1;
+    sxm += m * x / d; sym += m * y / d; sum += m;
+    pts.push({ n: t.hole, x, y, m, fill: t.fill });
+  }
+  const imb = Math.hypot(sxm, sym) / sum;
+  if (imb < 0.05) return { ok: true, imb };
+
+  // 诊断：找没对上的孔 / 质量不等的对位
+  const occ = new Set(placed.map(t => t.hole));
+  const lonely = placed.filter(t => !occ.has(opp(t.hole))).map(t => t.hole);
+  const pairs = [];
+  for (const t of placed) {
+    const o = opp(t.hole);
+    if (t.hole < o && occ.has(o)) {
+      const a = t, b = S.tubes.find(x => x.hole === o);
+      const ma = M_TUBE + M_LIQ * a.fill, mb = M_TUBE + M_LIQ * b.fill;
+      const diff = Math.abs(ma - mb) / Math.max(ma, mb);
+      if (diff > 0.05) pairs.push({ a: t.hole, b: o, diff });
+    }
+  }
+
+  let msg, short;
+  if (lonely.length) {
+    const n = lonely[0];
+    msg = `${n} 号孔对面（${opp(n)} 号）是空的，这一支的离心力没有东西抵消。`;
+    short = `${n} 号孔没对位（应配 ${opp(n)} 号）`;
+  } else if (pairs.length) {
+    const p = pairs[0];
+    msg = `${p.a} ↔ ${p.b} 虽然对位，但两支液量不等（差 ${(p.diff * 100).toFixed(0)}%），仍然偏。`;
+    short = `${p.a} ↔ ${p.b} 质量差 ${(p.diff * 100).toFixed(0)}%`;
+  } else {
+    msg = `整排合力偏心 ${(imb * 100).toFixed(1)}%，超过 5% 的阈值。`;
+    short = `偏心 ${(imb * 100).toFixed(1)}%`;
+  }
+  return { ok: false, code: "E-01", msg, short, imb };
+}
+
+/* =========================================================
+   8. 面板 / 转速
+   ========================================================= */
+function syncPanel() {
+  const lcd = $("#lcd"), digits = $("#lcdDigits");
+  const running = S.phase === "run";
+  const shown = running ? Math.round(S.rpm / 10) : (S.phase === "stopped" ? 0 : Math.round(S.set / 10));
+  if (S.fault) { digits.textContent = S.fault.code; lcd.classList.add("off"); return; }
+  digits.textContent = String(shown).padStart(3, "0");
+  lcd.classList.toggle("off", S.rpm < 30 && !running && S.lid === "open");
+  $("#btnStart").classList.toggle("run", running);
+  if (S.view === "front") {
+    const t = `${Math.round(S.rpm)} rpm`;
+    $("#capR").textContent = `设定 ${S.set} rpm · ${t}`;
+  }
+}
+
+/* 转速只作展示：▲▼ 不参与流程 */
+function bump(delta) {
+  tick();
+  toast("本练习转速固定，只作展示", "");
+  shakeLcd();
+}
+function shakeLcd() {
+  const l = $("#lcd");
+  l.animate([{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 220 });
+}
+
+/* =========================================================
+   9. 运行循环
+   ========================================================= */
+let last = performance.now();
+function loop(now) {
+  const dtRaw = Math.min(0.05, (now - last) / 1000);
+  const dt = dtRaw * TIME_SCALE;
+  last = now;
+
+  if (S.phase === "run") {
+    if(window.incidentPaused){requestAnimationFrame(loop);return} S.runT += dt;
+    const up = 2.6;
+    if (S.runT < up) {
+      const k = S.runT / up;
+      S.rpm = S.set * (1 - Math.pow(1 - k, 2.2));
+    } else {
+      S.rpm = S.set;              // 不自动停，等开盖
+    }
+    motorSet(Math.min(1, S.rpm / 7000));
+    const ready = S.runT >= RUN_MIN;
+    // 任务模式不给计时：秒数、进度条、开盖提示都不显示，用户自己估
+    if (S.mode !== "task") {
+      $("#runSec").textContent = S.runT.toFixed(1);
+      $("#runBar").style.width = (Math.min(1, S.runT / RUN_MIN) * 100).toFixed(1) + "%";
+      $("#runHud").classList.toggle("ready", ready);
+      $("#runHint").textContent = ready ? "可以按盖顶开盖" : `还需 ${Math.ceil(RUN_MIN - S.runT)} s`;
+    }
+    if (S.view === "front") syncPanel();
+    if (ready && S.acts.runFull !== true) {
+      S.acts.runFull = true;
+      advance();
+    }
+  }
+
+  // 开盖后的转子惯性：角速度按指数衰减到 0（像真机的自由停车）
+  if (S.spin && S.spin.w > 0) {
+    S.spin.w *= Math.exp(-dtRaw / SPIN_TAU);
+    S.spin.a += S.spin.w * dtRaw;
+    if (S.spin.w <= 0.035) {
+      S.spin = null;
+      if (S.lid === "open" && S.view === "sim") {
+        $("#capL").innerHTML = "<b>转子已停稳</b> · 可以取管";
+        log("转子停稳", "ok");
+      }
+      draw();
+    } else if (S.view === "sim") {
+      draw();
+    }
+  }
+
+  updateGuide(dtRaw * 1000);
+  updateOverlay(dtRaw);
+  // 取管引导线存在期间主画布每帧重绘：槽位虚线框 / 引导环与叠加虚线共用同一 flow 偏移
+  if (GUIDE.state !== "done" && S.view === "sim") draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* =========================================================
+   10. 教程 / 任务
+   ========================================================= */
+function current() {
+  if (S.mode === "task") return { id: "task", view: S.view, cap: TASK.act };
+  return TUT[S.step] || null;
+}
+
+function advance() {
+  if (S.mode !== "tutorial" || S.done) return;
+  const st = TUT[S.step];
+  if (!st) return;
+  let ok = false;
+  if (st.id === "open" && S.lid === "open") ok = true;
+  if (st.id === "t1" && S.tubes.some(t => t.hole)) ok = true;
+  if (st.id === "t2") {
+    const hs = S.tubes.filter(t => t.hole).map(t => t.hole);
+    ok = hs.length >= 2 && hs.some(n => hs.includes(opp(n)));
+  }
+  if (st.id === "close" && S.lid === "closed") ok = true;
+  if (st.id === "run" && S.acts.runFull === true) ok = true;
+  if (st.id === "get" && S.acts.openAfterRun && S.tubes.every(t => !t.hole)) ok = true;
+  if (!ok) return;
+
+  S.step++;
+  if (S.step >= TUT.length) { finishTutorial(); return; }
+  if (TUT[S.step].view === "sim" && S.lid !== "open") { /* 等开盖 */ }
+  if (S.view === "sim") draw();
+  syncHud(); syncCoach();
+}
+
+function finishTutorial() {
+  S.done = true;
+  beepOk(); setTimeout(beepOk, 140);
+  $("#capL").innerHTML = "<b>教程完成</b> · 六个步骤全部走完";
+  log("教程全流程完成", "ok");
+  $("#actText").innerHTML = "教程完成 ✅ 下一步：切到「任务」自己走一遍";
+  $("#whyText").textContent = "开盖、按编号对位放管、合盖、启动、转够再开盖取管 —— 六步全会了。";
+  $("#keyText").textContent = "对位（差 16 位）+ 等量。";
+  syncCoach(true);
+
+  const fails = S.acts.fail || 0;
+  const imb = S.result && S.result.ok ? (S.result.imb * 100).toFixed(1) : "0.0";
+  $("#doneSub").textContent = fails
+    ? `6 / 6 步走完 · 中途 ${fails} 次 E-01，改好后通过`
+    : `6 / 6 步一次通过 · 配平偏心 ${imb}%`;
+  $("#doneList").innerHTML = [
+    "开盖：按压盖顶，盖子自动弹开",
+    "装管：第一支放边上（如 1 号），第二支放它的中心对称点",
+    "合盖：压到位才算闭合",
+    "启动：START，转速固定 7000",
+    "停机：转够 5 秒按盖顶，开盖即停机（转子惯性停稳）",
+    "取管：样品放回管架，转子留空"
+  ].map(t => `<li>${t}</li>`).join("");
+  $("#doneCard").classList.add("on");
+  if (S.mode === "tutorial") window.ilcLearningComplete?.();
+}
+
+function switchMode(m) {
+  if (S.mode === m) return;
+  S.mode = m;
+  document.body.dataset.mode = m;
+  document.querySelectorAll("#modes button").forEach(b => {
+    const on = b.dataset.mode === m;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  reset();
+}
+
+let incidents;
+function reset() {
+  incidents?.reset(S.mode === "task");
+  motorOff();
+  clipToken++;              // 作废还在播的片段回调
+  S.lid = "closed"; S.phase = "idle"; S.rpm = 0; S.step = 0; S.done = false;
+  S.fault = null; S.result = null; S.acts = {}; S.log = []; S.drag = null; S.hover = null; S.suppressClickUntil = 0;
+  S.reportShown = false;
+  guideClear();                 // 清掉引导线状态，避免旧虚线/动画残留
+  S.set = 7000;                 // 转速固定，仅展示
+  S.runT = 0; S.spin = null;
+  S.provided = S.mode === "tutorial" ? 2 : Number(document.querySelector("#segCount .on").dataset.n);
+  S.fills = buildFills(S.provided, S.mode);
+  S.tubes = S.fills.map(f => ({ fill: f, hole: null }));
+  S.t0 = performance.now();
+  $("#stage").classList.remove("running");
+  $("#runHud").classList.remove("on");
+  $("#runHud").classList.remove("ready");
+  $("#btnStart").classList.remove("run");
+  $("#resultCard").hidden = true;
+  $("#report").classList.remove("on");
+  $("#doneCard").classList.remove("on");
+  $("#clip").pause();
+  setView("front");
+  $("#lcd").classList.remove("off");
+  $("#capL").textContent = "按压盖顶 → 盖子自动弹开";
+  $("#srcTag").textContent = "实拍 00:04.3";
+  renderLog(); syncHud(); syncCoach(); syncPanel();
+  if (S.lid === "open") draw();
+  tick();
+}
+
+function buildFills(n, mode) {
+  // 两种模式都供给等量满管：任务默认就是配平好的管，难点在流程与对位
+  return new Array(n).fill(1);
+}
+
+/* ---------------- HUD ---------------- */
+function syncHud() {
+  const st = current();
+  const isTask = S.mode === "task";
+
+  if (isTask) {
+    $("#actText").innerHTML = val(TASK.act);
+    $("#whyText").textContent = val(TASK.why);
+    $("#keyText").textContent = val(TASK.key);
+    $("#stepTag").textContent = "自由操作";
+    $("#modeTag").textContent = "任务";
+    $("#capL").innerHTML = S.phase === "run"
+      ? "<b>运行中</b> · 时间自己估，转够了按盖顶开盖"
+      : (S.spin
+        ? "<b>转子还在惯性转</b> · 停稳后再取管"
+        : (S.view === "sim"
+          ? "<b>转子视图</b> · 拖管进孔，点盖顶合盖"
+          : "<b>面板视图</b> · 按 START 启动；转一会儿后按盖顶开盖"));
+    document.querySelectorAll("#segCount button").forEach(b => b.disabled = false);
+    return;
+  }
+  document.querySelectorAll("#segCount button").forEach(b => b.disabled = true);
+
+  if (S.done) return;
+  $("#actText").innerHTML = val(st.act);
+  $("#whyText").textContent = val(st.why);
+  $("#keyText").textContent = val(st.key);
+  $("#stepTag").textContent = (S.step + 1) + " / " + TUT.length;
+  $("#modeTag").textContent = "实操";
+  if (!S.fault && S.phase === "idle") $("#capL").innerHTML = val(st.cap);
+
+  // 进度点
+  const dots = TUT.map((_, i) =>
+    `<i class="${i < S.step ? "on" : (i === S.step ? "now" : "")}"></i>`).join("");
+  $("#prog").innerHTML = dots;
+  $("#stepno").textContent = (S.step + 1) + " / " + TUT.length;
+
+  // 素材时间（跟随当前实际显示的画面）
+  updateSrcTag();
+}
+
+function syncCoach(forceOff) {
+  const c = $("#coach"), ring = $("#ring"), b = $("#bubble");
+  if (forceOff || S.done) { c.classList.remove("on"); ring.classList.remove("on"); return; }
+  const st = S.mode === "task" ? null : TUT[S.step];
+  if (!st || !st.coach) { c.classList.remove("on"); ring.classList.remove("on"); return; }
+  if (S.phase === "run" && !S.acts.runFull) {
+    c.classList.remove("on"); ring.classList.remove("on"); return;
+  }
+
+  const coach = val(st.coach);
+  if (!coach) { c.classList.remove("on"); ring.classList.remove("on"); return; }
+
+  // 当前视图和步骤视图不一致时不指（例如已经开盖但步骤还停在开盖）
+  let pos = null;
+  if (coach.any && S.view === "sim") {
+    pos = null;                       // 「任意孔」不指具体位置，靠画布高亮
+  } else if (coach.hole != null && S.view === "sim") {
+    const h = holeAt(coach.hole);
+    pos = { x: (G.cx + h.x) / W * 100, y: (G.cy + h.y) / H * 100 };
+  } else if (coach.lid && S.view === "sim") {
+    pos = { x: 50, y: 224 / H * 100 };
+  } else if (coach.panel && S.view === "front") {
+    pos = { x: 72.3, y: 53.6 };
+  } else if (coach.x != null && S.view === "front") {
+    pos = { x: coach.x, y: coach.y };
+  }
+  if (!pos) { c.classList.remove("on"); ring.classList.remove("on"); return; }
+
+  c.classList.add("on");
+  c.style.left = pos.x + "%"; c.style.top = pos.y + "%";
+  const isHole = coach.hole != null;
+  const isPanel = coach.panel != null;
+  const flip = pos.x > 58;
+  if (isHole) {
+    // 孔位目标：小气泡贴在孔的上方，不遮住转子中心
+    b.style.left = "14px"; b.style.right = "auto";
+    b.style.top = "-46px"; b.style.fontSize = "11.5px";
+  } else if (isPanel) {
+    // 面板目标：气泡放到面板下方，别压住相邻按键
+    b.style.left = "-52px"; b.style.right = "auto";
+    b.style.top = "44px"; b.style.fontSize = "";
+  } else {
+    b.style.left = flip ? "auto" : "26px";
+    b.style.right = flip ? "26px" : "auto";
+    b.style.top = "30px"; b.style.fontSize = "";
+  }
+  b.innerHTML = "<b>" + coach.text + "</b>";
+
+  ring.classList.add("on");
+  ring.style.left = pos.x + "%"; ring.style.top = pos.y + "%";
+}
+
+/* =========================================================
+   11. 交互：画布拖放
+   ========================================================= */
+function toLogical(e) {
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return { x: 0, y: 0 };
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+}
+
+function nearestHole(x, y, maxDist) {
+  let best = null, bd = 1e9;
+  for (const h of HOLES) {
+    const d = Math.hypot(G.cx + h.x - x, G.cy + h.y - y);
+    if (d < bd) { bd = d; best = h; }
+  }
+  return bd < (maxDist == null ? 27 : maxDist) ? best : null;
+}
+
+function dragHoleRadius() {
+  return S.drag && S.drag.isTouch ? 42 : 27;
+}
+
+function releaseCapture(id) {
+  if (id == null) return;
+  try {
+    if (!cv.hasPointerCapture || cv.hasPointerCapture(id)) cv.releasePointerCapture(id);
+  } catch (_) {}
+}
+
+function beginDrag(p, pointerId, pointerType) {
+  if (S.lid !== "open" || S.drag) return false;
+  if (S.spin) {
+    beepDeny(); toast("等转子停稳再取管", "bad");
+    return false;
+  }
+  // 放置成功反馈 / 切换过渡（约 0.4s）期间先别抓下一支，避免虚线状态被提前打断
+  if (inGetStage() && (GUIDE.state === "placed" || GUIDE.state === "switching")) return false;
+  const isTouch = pointerType === "touch" || pointerType === "pen";
+
+  // 先看已放的管（取距离手指最近的一支，避免相邻孔误选）
+  let bestTube = null, bestDist = isTouch ? 36 : 26;
+  for (const t of S.tubes) {
+    if (!t.hole) continue;
+    const h = holeAt(t.hole);
+    const d = Math.hypot(G.cx + h.x - p.x, G.cy + h.y - p.y);
+    if (d < bestDist) { bestDist = d; bestTube = t; }
+  }
+  if (bestTube) {
+    const idx = S.tubes.indexOf(bestTube);
+    guideBeginDrag(idx);                 // 拖拽开始只记录状态，不切换虚线
+    S.drag = { idx, fill: bestTube.fill, x: p.x, y: p.y, from: bestTube.hole, pointerId, isTouch };
+    bestTube.hole = null;   // 先摘下来
+    draw(); syncHud(); syncCoach();
+    return true;
+  }
+
+  // 再看管架（触控增大水平/垂直命中范围，同时不超过相邻槽间距的一半）
+  const n = S.tubes.length;
+  const R = rackRect();
+  const step = Math.min(116, (R.w - 150) / Math.max(1, n - 1 || 1));
+  const hitX = isTouch ? Math.min(48, step * 0.48) : 26;
+  const hitY = isTouch ? 70 : 58;
+  let bestIdx = -1, bestX = hitX;
+  for (let i = 0; i < n; i++) {
+    const t = S.tubes[i]; if (t.hole) continue;
+    const rp = rackPos(i, n);
+    const dx = Math.abs(p.x - rp.x);
+    if (dx < bestX && Math.abs(p.y - rp.y) < hitY) {
+      bestX = dx; bestIdx = i;
+    }
+  }
+  if (bestIdx >= 0) {
+    const t = S.tubes[bestIdx];
+    S.drag = { idx: bestIdx, fill: t.fill, x: p.x, y: p.y, from: null, pointerId, isTouch };
+    draw(); syncHud(); syncCoach();
+    return true;
+  }
+  return false;
+}
+
+function moveDrag(p) {
+  if (!S.drag) return;
+  S.drag.x = p.x; S.drag.y = p.y;
+  const h = nearestHole(p.x, p.y, dragHoleRadius());
+  S.hover = h ? h.n : null;
+  draw();
+}
+
+/* 取管阶段放错位置：回到原位，虚线保留并保持流动，不切换下一条、不推进计数 */
+function rejectGetDrop(msg) {
+  const t = S.tubes[S.drag.idx];
+  beepDeny();
+  toast(msg, "bad");
+  t.hole = S.drag.from;                 // 回到原位（从管架拖出的则留在管架）
+  S.drag = null; S.hover = null; S.suppressClickUntil = performance.now() + 400;
+  if (GUIDE.state === "dragging") GUIDE.state = "idle";   // 虚线继续流动，快照不变
+  draw(); syncHud(); syncCoach();
+}
+
+function finishDrag(p) {
+  if (!S.drag) return;
+  const h = nearestHole(p.x, p.y, dragHoleRadius());
+  const idx = S.drag.idx;
+  const t = S.tubes[idx];
+  const getStage = inGetStage();
+
+  // 取管阶段只接受「管架空槽位」：放回转子孔位一律拒绝，不推进状态
+  if (h && getStage) {
+    rejectGetDrop("取管步骤：请把管放回管架");
+    return;
+  }
+
+  // 取管阶段拖的是当前引导管：只有落在高亮的目标空槽位才算放置成功
+  if (getStage && GUIDE.tubeIdx === idx && GUIDE.state === "dragging") {
+    if (!onGuideTarget(p)) {
+      rejectGetDrop("放错位置：请放到高亮的空槽位");
+      return;
+    }
+    const fromHole = S.drag.from;
+    t.hole = null;                      // 放回管架（槽位 = 该管自己的槽位 = 当前目标槽位）
+    S.drag = null; S.hover = null; S.suppressClickUntil = performance.now() + 400;
+    if (fromHole) log(`取下 ${fromHole} 号孔的管，放回管架`, "");
+    else log("管放回管架", "");
+    guideMarkPlaced();                  // 虚线先停止流动并保留完成反馈（约 250ms）
+    draw(); syncHud(); advance(); syncCoach();
+    return;
+  }
+
+  if (h) {
+    const taken = S.tubes.find(x => x.hole === h.n);
+    if (taken) { beepDeny(); toast(h.n + " 号孔已经有管了", "bad"); t.hole = S.drag.from; }
+    else {
+      t.hole = h.n;
+      beepOk();
+      log(`放管 → ${h.n} 号孔（对称点 ${opp(h.n)}）`, "ok");
+      if (S.mode === "tutorial" && h.n === 17 && !S.acts.pair) {
+        S.acts.pair = true;
+        toast("对位正确：1 ↔ 17", "ok");
+      }
+    }
+  } else {
+    if (S.drag.from) log(`取下 ${S.drag.from} 号孔的管，放回管架`, "");
+    else log("管放回管架", "");
+    t.hole = null;
+  }
+  S.drag = null; S.hover = null;
+  S.suppressClickUntil = performance.now() + 400;
+  draw(); syncHud(); advance(); syncCoach();
+}
+
+function abortDrag() {
+  if (!S.drag) return;
+  if (S.drag.from) S.tubes[S.drag.idx].hole = S.drag.from;  // 取消拖动：回到原位
+  S.drag = null;
+  S.hover = null;
+  if (GUIDE.state === "dragging") GUIDE.state = "idle";                // 虚线保留并保持流动
+  S.suppressClickUntil = 0;
+  draw(); syncHud(); syncCoach();
+}
+
+if (window.PointerEvent) {
+  cv.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!beginDrag(toLogical(e), e.pointerId, e.pointerType)) {
+      if (!S.drag) S.suppressClickUntil = 0;
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (!S.drag || e.pointerId !== S.drag.pointerId) return;
+    if (e.cancelable) e.preventDefault();
+    moveDrag(toLogical(e));
+  }, { passive: false });
+
+  window.addEventListener("pointerup", e => {
+    if (!S.drag || e.pointerId !== S.drag.pointerId) return;
+    releaseCapture(e.pointerId);
+    finishDrag(toLogical(e));
+  });
+
+  window.addEventListener("pointercancel", e => {
+    if (!S.drag || e.pointerId !== S.drag.pointerId) return;
+    releaseCapture(e.pointerId);
+    abortDrag();
+  });
+
+  // 仅在正在拖管时阻止默认触摸行为（兼容部分 iPadOS/WebView，且不影响点击盖顶合盖）
+  cv.addEventListener("touchstart", e => {
+    if (S.drag && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  cv.addEventListener("touchmove", e => {
+    if (S.drag && e.cancelable) e.preventDefault();
+  }, { passive: false });
+} else {
+  // 旧版平板浏览器（无 PointerEvent）触控兜底
+  const findTouch = (list, id) => {
+    for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+    return null;
+  };
+  cv.addEventListener("touchstart", e => {
+    if (S.drag || !e.changedTouches.length) return;
+    const t = e.changedTouches[0];
+    if (beginDrag(toLogical(t), t.identifier, "touch")) {
+      if (e.cancelable) e.preventDefault();
+    } else {
+      S.suppressClickUntil = 0;
+    }
+  }, { passive: false });
+  cv.addEventListener("touchmove", e => {
+    if (!S.drag) return;
+    const t = findTouch(e.changedTouches, S.drag.pointerId);
+    if (!t) return;
+    if (e.cancelable) e.preventDefault();
+    moveDrag(toLogical(t));
+  }, { passive: false });
+  cv.addEventListener("touchend", e => {
+    if (!S.drag) return;
+    const t = findTouch(e.changedTouches, S.drag.pointerId);
+    if (!t) return;
+    if (e.cancelable) e.preventDefault();
+    finishDrag(toLogical(t));
+  }, { passive: false });
+  cv.addEventListener("touchcancel", e => {
+    if (!S.drag) return;
+    if (!findTouch(e.changedTouches, S.drag.pointerId)) return;
+    abortDrag();
+  });
+}
+
+window.addEventListener("blur", abortDrag);
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+/* 合盖：点盖顶 */
+cv.addEventListener("click", e => {
+  if (S.suppressClickUntil && performance.now() < S.suppressClickUntil) {
+    S.suppressClickUntil = 0;
+    return;
+  }
+  S.suppressClickUntil = 0;
+  if (!S.lid) return;
+  const p = toLogical(e);
+  if (Math.hypot(p.x - G.cx, (p.y - 224) / 1.9) < 210 && p.y < 340) {
+    if (S.drag) return;
+    closeLid();
+  }
+});
+
+/* =========================================================
+   12. 面板交互
+   ========================================================= */
+$("#btnUp").addEventListener("click", () => bump(1000));
+$("#btnDn").addEventListener("click", () => bump(-1000));
+$("#btnMenu").addEventListener("click", () => { tick(); toast("MENU：本练习只用启停", ""); });
+$("#btnStart").addEventListener("click", () => startRun());
+$("#domeHit").addEventListener("click", () => {
+  if (S.lid === "open") { closeLid(); return; }
+  openLid();
+});
+
+$("#modes").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (b) switchMode(b.dataset.mode);
+});
+$("#segCount").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]");
+  if (!b || S.mode === "tutorial") return;
+  document.querySelectorAll("#segCount button").forEach(x => x.classList.toggle("on", x === b));
+  S.provided = Number(b.dataset.n);
+  S.fills = buildFills(S.provided, S.mode);
+  S.tubes = S.fills.map(f => ({ fill: f, hole: null }));
+  S.acts = {}; S.log = []; renderLog();
+  S.lid = "closed"; S.phase = "idle"; setView("front");
+  draw(); syncHud();
+  toast(`管架已换成 ${S.provided} 支等量管`, "ok");
+});
+$("#restart").addEventListener("click", () => { reset(); toast("已重置", ""); });
+$("#repClose").addEventListener("click", () => $("#report").classList.remove("on"));
+$("#repAgain").addEventListener("click", () => { $("#report").classList.remove("on"); reset(); });
+$("#goTask").addEventListener("click", () => {
+  $("#doneCard").classList.remove("on");
+  switchMode("task");
+  toast("任务模式：自己走一遍，结束时看报告", "ok");
+});
+$("#replay").addEventListener("click", () => { $("#doneCard").classList.remove("on"); reset(); });
+
+/* =========================================================
+   13. 任务报告
+   ========================================================= */
+function taskReport() {
+  const placed = S.acts.loaded != null ? S.acts.loaded : S.tubes.filter(t => t.hole).length;
+  // 配平用「按下启动那一刻」的判定，而不是现在的转子状态
+  const chk = S.result || checkLoad();
+  const rows = [];
+  const mark = (ok, txt) => rows.push({ ok, txt });
+
+  mark(S.acts.open === true, "开盖：按盖顶弹开");
+  mark(placed === S.provided, `装管：放进去 ${placed} / ${S.provided} 支`);
+  mark(chk.ok, chk.ok ? `配平：偏心 ${(chk.imb * 100).toFixed(1)}%，通过` : `配平：${chk.msg}`);
+  mark(S.lid === "closed" || S.acts.start, "合盖：盖子合到位");
+  mark(S.acts.start === true, "启动：按下 START");
+  mark(S.acts.runFull === true, "运行：时间足够，没有提前开盖");
+  mark(S.acts.openAfterRun === true, "停机：按盖顶，开盖即停");
+  mark(S.tubes.every(t => !t.hole), "取管：样品全部放回管架");
+
+  const passed = rows.filter(r => r.ok).length;
+  const grade = passed === rows.length;
+  window.ilcPracticeResult?.(grade);
+
+  $("#repTitle").textContent = grade ? "一轮完整的离心" : "还差几处";
+  $("#repSub").textContent = `${rows.filter(r => r.ok).length} / ${rows.length} 项达成 · LX-200A · ${S.provided} 支管`;
+  const g = $("#repGrade");
+  g.className = "grade " + (grade ? "ok" : "no");
+  g.textContent = grade ? "流程完整" : "有漏项";
+  $("#repLearnedNote").hidden = !grade;
+  $("#repList").innerHTML = rows.map(r =>
+    `<li class="${r.ok ? "" : "miss"}">${r.ok ? "✓ " : "✗ "}${r.txt}</li>`).join("");
+  $("#report").classList.add("on");
+  if(incidents.summary()) $("#repSub").append(" · 应急演练　"+incidents.summary());
+  S.reportShown = true;
+  log(grade ? "生成报告：流程完整" : `生成报告：${rows.length - passed} 项未达成`, grade ? "ok" : "bad");
+}
+
+/* 任务模式：样品全部取回 → 自动弹报告（不再有「查看报告」按钮） */
+function taskDone() {
+  if (S.mode !== "task" || S.reportShown) return;
+  if (!S.acts.openAfterRun) return;        // 没跑过这一轮就不算完成
+  if (S.tubes.some(t => t.hole)) return;   // 转子里还有管
+  taskReport();
+}
+
+/* =========================================================
+   14. 刷新
+   ========================================================= */
+const _adv = advance;
+advance = function () {
+  if (S.mode === "task") { taskDone(); return; }
+  _adv();
+};
+
+/* =========================================================
+   15. 启动
+   ========================================================= */
+reset();
+resizeCanvas();
+
+/* 测试钩子 */
+window.__sim = {
+  state: () => ({
+    mode: S.mode, lid: S.lid, phase: S.phase, view: S.view,
+    rpm: Math.round(S.rpm), set: S.set, step: S.step, runT: +S.runT.toFixed(2),
+    spin: S.spin ? +S.spin.w.toFixed(2) : 0,
+    stepId: (TUT[S.step] || {}).id || null,
+    provided: S.provided,
+    tubes: S.tubes.map(t => ({ hole: t.hole, fill: t.fill })),
+    fault: S.fault, done: S.done, log: S.log.length
+  }),
+  speed: n => { TIME_SCALE = n; return TIME_SCALE; },
+  act: {
+    open: () => openLid(),
+    close: () => closeLid(),
+    start: () => startRun(),
+    stop: () => openLid(),
+    up: () => bump(1000),
+    down: () => bump(-1000),
+    reset,
+    report: taskReport
+  },
+  place: (i, hole) => { S.tubes[i].hole = hole; draw(); syncHud(); advance(); syncCoach(); },
+  /* 验收用：直接跳到教程「取管」阶段（开盖、转子已停稳、两支管在指定孔位） */
+  stageGet: (holes) => {
+    S.mode = "tutorial";
+    S.done = false; S.fault = null; S.drag = null; S.hover = null; S.spin = null;
+    S.acts = { open: true, runFull: true, autoStop: true, openAfterRun: true, spinDone: true };
+    S.lid = "open"; S.phase = "idle"; S.rpm = 0;
+    S.tubes.forEach((t, i) => { t.hole = (holes && holes[i] != null) ? holes[i] : null; });
+    S.step = TUT.findIndex(x => x.id === "get");
+    guideClear();
+    setView("sim");
+    draw(); updateOverlay(0); syncHud(); syncCoach(); advance();
+  },
+  /* 取管引导线的当前状态（验收用） */
+  guide: () => guideSnapshot(),
+  /* 验收用：手动推进引导线状态机 ms 毫秒（不依赖真实 rAF 计时） */
+  guideTick: (ms) => {
+    let left = Math.max(0, Number(ms) || 0);
+    while (left > 0) {
+      const d = Math.min(16, left);
+      updateGuide(d);
+      updateOverlay(d / 1000);
+      if (S.view === "sim") draw();
+      left -= d;
+    }
+    return guideSnapshot();
+  },
+
+  setMode: m => switchMode(m),
+  setCount: n => {
+    const b = document.querySelector(`#segCount button[data-n="${n}"]`);
+    if (b) b.click();
+  },
+  /* 给验收脚本用的屏幕坐标 */
+  holeXY: n => {
+    const h = holeAt(n), r = cv.getBoundingClientRect();
+    return { x: r.left + (G.cx + h.x) / W * r.width, y: r.top + (G.cy + h.y) / H * r.height };
+  },
+  rackXY: i => {
+    const p = rackPos(i, S.tubes.length), r = cv.getBoundingClientRect();
+    return { x: r.left + p.x / W * r.width, y: r.top + p.y / H * r.height };
+  },
+  lidXY: () => {
+    const r = cv.getBoundingClientRect();
+    return { x: r.left + G.cx / W * r.width, y: r.top + 224 / H * r.height };
+  },
+  panelXY: k => {
+    const el = document.querySelector({ up: "#btnUp", down: "#btnDn", start: "#btnStart", menu: "#btnMenu" }[k]);
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+};
+
+incidents = window.installIncidents(1, n=>{
+  if(S.mode!=='task'||S.drag||S.reportShown)return false
+  if(n===0)return S.lid==='open'&&!S.acts.start
+  if(n===1)return S.lid==='closed'&&S.acts.open&&!S.acts.start
+  if(S.phase!=='run')return false
+  return S.runT>=[0,0,0,1,1.5,RUN_MIN][n]
+ }
+ , (on,n)=>{
+  window.incidentPaused=on
+  $('#stage').classList.toggle('alarm',on&&n===3)
+  $('#lcd').style.outline=on?'3px solid #ef5b35':''
+  if(on)motorOff();else if(S.phase==='run')motorOn()
+ });
+})();
+</script>
+<!-- 学习埋点：把本次练习的开始/结束时间与各步完成情况写回网站记录 -->
+<script src="../../../tracker.js?v=stars1"></script>
+<script src="../../../back-nav.js?v=20261219b"></script>
+<style id="ilc-wb-style">
+/* ===== 全屏工作台（薄工作栏 + 舞台占满 + 悬浮面板） ===== */
+html,body{height:100%}
+body{height:100dvh;overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:0;max-width:none}
+.top{flex:none;height:52px;min-height:52px;max-width:none;margin:0;padding:0 12px;gap:10px;
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;overflow:hidden;
+  position:relative;top:auto;border-bottom:1px solid #d9e8e2;background:rgba(250,252,251,.96);
+  backdrop-filter:blur(8px);z-index:70}
+.brand{gap:9px;min-width:0;flex:none}
+.brand .chip{height:28px;min-width:44px;padding:0 9px;border-radius:8px;font-size:10.5px}
+.brand h1{font-size:15px;margin:0;line-height:1.2;white-space:nowrap}
+.brand p{display:none}
+.wb-center{display:flex;align-items:center;gap:10px;margin:0 auto;min-width:0;padding:0 6px}
+.top-right{gap:8px;flex:none;flex-wrap:nowrap;margin-left:auto}
+.top .btn{height:30px;padding:0 10px;font-size:12px;border-radius:8px;white-space:nowrap}
+.wb-icon-btn{height:30px;padding:0 10px;border:1px solid #cfe0ea;background:#fff;color:#245072;border-radius:8px;
+  font:700 12px/1 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.15s}
+.wb-icon-btn:hover{border-color:#2f8f78;color:#1b6b55;background:#f4fbf8}
+.wb-icon-btn.is-on{background:#e7f6ef;border-color:#8fcbb6;color:#14614c}
+.modes{padding:2px}
+.modes button{padding:5px 11px;font-size:12px}
+.prog i{width:18px}
+@media(max-width:860px){ .brand h1{font-size:13px} .prog{display:none} .top{gap:7px;padding:0 8px} .wb-center{margin:0;padding:0} }
+@media(max-width:560px){ .brand .chip{display:none} .wb-icon-btn{padding:0 8px;font-size:11.5px} }
+@media(max-width:700px){
+  .top{height:auto;min-height:52px;flex-wrap:wrap;padding:6px 8px;row-gap:5px}
+  .top-right .btn,.top-right .wb-icon-btn{height:28px;padding:0 8px;font-size:11px}
+  .modes button{padding:4px 7px;font-size:11px}
+  .brand{flex:1 1 auto;min-width:0;overflow:hidden}
+  .wb-center{order:8;margin:0;padding:0}
+  .top-right{order:9;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;overflow:visible;margin-left:0;row-gap:5px}
+}
+
+.main{position:relative;flex:1;min-height:0;max-width:none;margin:0;padding:0;display:flex;gap:0;align-items:stretch;overflow:hidden}
+.stage-col{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:8px 10px}
+.stage{width:auto;height:auto;aspect-ratio:auto;max-width:none;max-height:none;margin:0;border-radius:12px;flex:none}
+@media(min-width:1180px){ .main.hud-open .stage-col{padding-right:334px} }
+.hud{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:314px;max-height:none;padding:10px;gap:8px;
+  overflow:auto;background:rgba(240,246,244,.92);backdrop-filter:blur(12px);border:1px solid #d6e6e0;border-radius:14px;
+  box-shadow:0 14px 36px rgba(25,48,58,.16);z-index:56}
+.main.hud-open .hud{display:flex}
+/* 宽屏时将步骤栏向舞台靠近；不改变舞台尺寸或布局计算。 */
+@media(min-width:1180px){.main.hud-open .hud{right:clamp(10px, calc(10px + (100vw - 1180px) * .25), 100px)}}
+.hud .card{padding:10px 11px;border-radius:11px;background:rgba(255,255,255,.94);border-color:#e3ede9;box-shadow:none}
+.hud .card .act{font-size:14px}
+.hud .card .log{max-height:118px}
+@media(max-width:820px){ .hud{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:52%} }
+
+/* 底部图例与实物参考：悬浮在安全区，不占布局高度 */
+/* 图例信息并入舞台内既有底部提示条，外层图例不再占用底部安全区 */
+.legend{display:none}
+.refthumb{position:fixed;right:12px;bottom:12px;top:auto;z-index:46;width:auto;overflow:hidden;border-radius:12px;
+  border:1px solid #cfe0da;background:rgba(250,252,251,.94);box-shadow:0 8px 22px rgba(32,52,59,.16);
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.refthumb.on{opacity:1;pointer-events:auto;cursor:pointer}
+.refthumb img{display:none}
+.refthumb::before{content:"📷 实物 · 32 孔";display:block;padding:7px 11px;font-size:11.5px;font-weight:700;color:#25544a;white-space:nowrap;text-align:center}
+.refthumb.ref-open{cursor:zoom-out}
+.refthumb.ref-open::before{content:"实物参照 · 点击收起";font-size:11px;padding:6px 11px 4px}
+.refthumb.ref-open img{display:block;width:140px;height:auto;margin:0 6px 6px;border-radius:8px}
+@media(max-width:820px){ .refthumb{bottom:8px;right:8px} }
+</style>
+<script id="ilc-wb-js">
+(function () {
+  "use strict";
+  var stage = document.getElementById("stage");
+  var col = document.querySelector(".stage-col");
+  var main = document.querySelector(".main");
+  var top = document.querySelector(".top");
+  if (!stage || !col || !main || !top) return;
+
+  /* 中栏：进度条 + 当前步骤 */
+  function syncBar() {
+    try { document.documentElement.style.setProperty("--wb-top-h", top.offsetHeight + "px"); } catch (e) {}
+  }
+  syncBar();
+
+  var prog = document.getElementById("prog"), stepno = document.getElementById("stepno");
+  var right = top.querySelector(".top-right");
+  if (prog && stepno && right) {
+    var center = document.createElement("div");
+    center.className = "wb-center";
+    center.appendChild(prog); center.appendChild(stepno);
+    top.insertBefore(center, right);
+  }
+
+  function mkBtn(id, text, title) {
+    var b = document.createElement("button");
+    b.type = "button"; b.id = id; b.className = "wb-icon-btn"; b.textContent = text; b.title = title || text;
+    return b;
+  }
+  if (right) {
+    var hudBtn = mkBtn("hudToggle", "步骤", "显示 / 隐藏步骤与记录面板");
+    hudBtn.setAttribute("aria-pressed", "false");
+    right.appendChild(hudBtn);
+    var fsBtn = mkBtn("ilcFs", "⛶ 全屏", "全屏 / 退出全屏");
+    right.appendChild(fsBtn);
+
+    /* 事件绑在按钮自身：避免后续脚本重写 innerHTML 导致失效 */
+    var setHud = function (open) {
+      main.classList.toggle("hud-open", !!open);
+      hudBtn.classList.toggle("is-on", !!open);
+      hudBtn.setAttribute("aria-pressed", open ? "true" : "false");
+      fit(); setTimeout(fit, 60);
+    };
+    setHud(window.innerWidth >= 1040);
+    hudBtn.addEventListener("click", function () { setHud(!main.classList.contains("hud-open")); });
+  }
+
+  /* 舞台按 3:4 等比贴合可用区域：机器始终最大且不裁切、不变形 */
+  var lastW = 0, lastH = 0;
+  function fit() {
+    var cs = getComputedStyle(col);
+    var aw = col.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    var ah = col.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    if (aw < 40 || ah < 40) return;
+    var w = Math.max(120, Math.min(Math.floor(aw), Math.floor(ah * 0.75)));
+    var h = Math.round(w * 4 / 3);
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
+    stage.style.width = w + "px";
+    stage.style.height = h + "px";
+    /* 尺寸变化后由页面已有的 ResizeObserver(#stage) 触发 resizeCanvas → draw + updateOverlay(0)，
+       虚线与引导环均按 getBoundingClientRect() 实时重算 */
+  }
+  function relayout() { syncBar(); fit(); setTimeout(function () { syncBar(); fit(); }, 120); }
+
+  /* 全屏按钮（浏览器 Fullscreen API，不支持时静默降级） */
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function syncFs() {
+    var b = document.getElementById("ilcFs");
+    if (!b) return;
+    var on = !!fsEl();
+    b.textContent = on ? "⤡ 退出全屏" : "⛶ 全屏";
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    relayout();
+  }
+  function toggleFs() {
+    var d = document.documentElement;
+    try {
+      if (fsEl()) {
+        var ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) ex.call(document);
+      } else {
+        var rq = d.requestFullscreen || d.webkitRequestFullscreen;
+        if (rq) { var p = rq.call(d); if (p && p.catch) p.catch(function () {}); }
+      }
+    } catch (e) {}
+  }
+  var fsBtn2 = document.getElementById("ilcFs");
+  if (fsBtn2) fsBtn2.addEventListener("click", function (e) { e.preventDefault(); toggleFs(); });
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+
+  /* 参考图折叠浮窗 */
+  var ref = document.getElementById("refThumb");
+  if (ref) {
+    ref.setAttribute("role", "button");
+    ref.setAttribute("tabindex", "0");
+    ref.setAttribute("aria-label", "实物参照图，点击展开或收起");
+    ref.addEventListener("click", function () { ref.classList.toggle("ref-open"); });
+    ref.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ref.classList.toggle("ref-open"); }
+    });
+  }
+
+  window.addEventListener("resize", relayout);
+  window.addEventListener("orientationchange", relayout);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(fit).observe(col); } catch (e) {}
+  }
+  relayout();
+})();
+</script>
+<style id="ilc-intro-style">
+/* ===== 学习模式开始卡（首次进入显示，按仪器记录） ===== */
+.ilc-intro{position:fixed;left:0;right:0;bottom:0;top:var(--wb-top-h,52px);z-index:66;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(236,243,241,.84);backdrop-filter:blur(8px);overflow:auto;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;color:#20343b}
+.ilc-intro[hidden]{display:none !important}
+body.ilc-intro-open{overflow:hidden !important}
+.ilc-intro-card{width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;border:1px solid #d5e6e0;border-radius:18px;
+  padding:20px 22px 18px;box-shadow:0 24px 60px rgba(24,52,60,.22);line-height:1.6}
+.ilc-intro-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.12em;
+  color:#1b6b55;background:#e7f6ef;border:1px solid #c5e5d8;border-radius:999px;padding:3px 10px}
+.ilc-intro-card h2{margin:10px 0 4px;font-size:21px;line-height:1.3;color:#152c33}
+.ilc-intro-goal{margin:0 0 10px;font-size:14px;font-weight:700;color:#1b6b55}
+.ilc-intro-desc{margin:0 0 14px;font-size:13.5px;color:#3f5a63}
+.ilc-intro-sec{font-size:11px;font-weight:800;letter-spacing:.1em;color:#7a929c;margin:0 0 7px}
+.ilc-intro-legend{display:flex;flex-direction:column;gap:7px;margin:0 0 14px;padding:0;list-style:none}
+.ilc-intro-legend li{display:flex;align-items:center;gap:9px;font-size:13px;color:#2f4c55;background:#f5faf8;
+  border:1px solid #e0eeea;border-radius:10px;padding:7px 10px}
+.ilc-intro-legend .ico{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:8px;background:#e7f6ef;font-size:14px}
+.ilc-intro-legend b{color:#16323a;font-weight:700}
+.ilc-intro-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#5f7a83;margin:0 0 14px}
+.ilc-intro-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ilc-intro-btn{appearance:none;border:1px solid #cfe0ea;background:#fff;color:#245072;border-radius:10px;padding:10px 14px;
+  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.ilc-intro-btn:hover{background:#f4fbf8;border-color:#8fcbb6}
+.ilc-intro-btn.primary{background:linear-gradient(180deg,#2f9d7f,#1c7a60);border-color:#1c7a60;color:#fff;padding:10px 18px}
+.ilc-intro-btn.primary:hover{background:linear-gradient(180deg,#36ab8a,#20876b)}
+.ilc-intro-btn.ghost{background:transparent;color:#5c7680;border-color:transparent}
+.ilc-intro-btn.ghost:hover{background:#f1f7f5;border-color:transparent;color:#2f4c55}
+.ilc-intro-video{margin:12px 0 0;display:none}
+.ilc-intro-video.on{display:block}
+.ilc-intro-video video{width:100%;max-height:42vh;border-radius:12px;background:#0a1118;display:block}
+.ilc-intro-note{font-size:11.5px;color:#8ea3ab;margin:10px 0 0}
+@media(max-width:480px){
+  .ilc-intro{padding:10px}
+  .ilc-intro-card{padding:16px 15px 14px;border-radius:14px}
+  .ilc-intro-card h2{font-size:18px}
+  .ilc-intro-btn{padding:9px 12px;font-size:13px}
+  .ilc-intro-btn.primary{padding:9px 14px}
+}
+
+/* 不同仪器使用各自的提示色，保持说明卡的统一结构。 */
+.ilc-intro-card{border-top:4px solid #258265}
+.ilc-intro-card .ilc-intro-eyebrow,.ilc-intro-card .ilc-intro-goal{color:#258265}
+.ilc-intro-card .ilc-intro-btn.primary{background:#258265;border-color:#258265;color:#fff}
+</style>
+<script id="ilc-intro-js">
+(function () {
+  "use strict";
+  var CFG = {"key": "ilc_intro_seen_centrifuge", "title": "LX-200A 离心机上手", "goal": "开盖 → 对称装管 → 合盖运行 → 取回样品", "desc": "先看清高亮和虚线，再按顺序完成配平与运行。", "legend": [["👆", "点击", "按压盖顶，操作面板按钮"], ["✋", "拖动", "把样品管放入对称孔位，再放回管架"], ["👀", "观察", "留意高亮、虚线和运行读数"]], "meta": ["6 个学习步骤", "重点：对称配平"], "video": "media/lid_open.mp4", "focus": "#stage", "btnHost": ".top-right"};
+  var root = null, card = null, video = null, videoBox = null, vBtn = null;
+  var KEY = CFG.key;
+
+  function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+  function markSeen() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+
+  function build() {
+    if (root) return;
+    var legend = CFG.legend.map(function (it) {
+      return '<li><span class="ico">' + it[0] + '</span><span><b>' + it[1] + '</b> · ' + it[2] + '</span></li>';
+    }).join("");
+    root = document.createElement("div");
+    root.className = "ilc-intro";
+    root.id = "ilcIntro";
+    root.hidden = true;
+    root.innerHTML =
+      '<div class="ilc-intro-card" role="dialog" aria-modal="true" aria-labelledby="ilcIntroTitle">' +
+        '<h2 id="ilcIntroTitle">' + CFG.title + '</h2>' +
+        '<p class="ilc-intro-sec">操作方式</p>' +
+        '<ul class="ilc-intro-legend">' + legend + '</ul>' +
+        '<div class="ilc-intro-actions">' +
+          '<button type="button" class="ilc-intro-btn primary" id="ilcIntroStart">开始学习 →</button>' +
+        '</div>' +
+        '<p class="ilc-intro-note">可随时点击「? 说明」重看。</p>' +
+      '</div>';
+    document.body.appendChild(root);
+    card = root.querySelector(".ilc-intro-card");
+    video = root.querySelector("#ilcIntroVideo");
+    videoBox = root.querySelector("#ilcIntroVideoBox");
+    vBtn = root.querySelector("#ilcIntroVideoBtn");
+    root.querySelector("#ilcIntroStart").addEventListener("click", function () { close(true, true); });
+    if (vBtn && video) {
+      vBtn.addEventListener("click", function () {
+        if (!video.getAttribute("src")) video.setAttribute("src", CFG.video);
+        var on = videoBox.classList.toggle("on");
+        vBtn.textContent = on ? "收起演示" : "▶ 观看演示";
+        if (on) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+        else { try { video.pause(); } catch (e) {} }
+      });
+    }
+    root.addEventListener("click", function (e) { if (e.target === root) { close(true, false); } });
+  }
+
+  function focusMain() {
+    var t = CFG.focus ? document.querySelector(CFG.focus) : null;
+    if (!t) return;
+    try {
+      if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
+      t.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+
+  function openIntro() {
+    build();
+    root.hidden = false;
+    try { document.body.classList.add("ilc-intro-open"); } catch (e) {}
+    try {
+      var b = root.querySelector("#ilcIntroStart");
+      if (b) b.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+
+  function close(mark, start) {
+    if (root) root.hidden = true;
+    try { document.body.classList.remove("ilc-intro-open"); } catch (e) {}
+    if (video) { try { video.pause(); } catch (e) {} }
+    if (mark) markSeen();
+    if (start) {
+      try { if (CFG.onStart) CFG.onStart(); } catch (e) {}
+      focusMain();
+      setTimeout(focusMain, 260);
+    } else {
+      focusMain();
+    }
+    syncBtn();
+  }
+
+  /* 顶部“学习说明”按钮 */
+  var btn = null;
+  function syncBtn() { if (btn) btn.classList.toggle("is-on", !!(root && !root.hidden)); }
+  function mountBtn() {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "wbIntroBtn";
+    btn.className = "wb-icon-btn ilc-intro-trigger";
+    btn.textContent = "? 说明";
+    btn.title = "学习说明（重新查看学习模式开始页）";
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.addEventListener("click", function (e) { e.preventDefault(); openIntro(); syncBtn(); });
+    var host = CFG.btnHost ? document.querySelector(CFG.btnHost) : null;
+    if (host) host.insertBefore(btn, host.firstChild);
+    else document.body.appendChild(btn);
+    if (typeof window.ilcIntroPlace === "function") window.ilcIntroPlace();
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && root && !root.hidden) { close(true, false); }
+  });
+
+  function init() {
+    mountBtn();
+    openIntro();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+
+</body>

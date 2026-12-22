@@ -1,0 +1,34 @@
+﻿仪器学习中心 · 第 19 版
+对应正式站源码 5be0402a51bd19e10cab9f38d557cad5a560c867
+
+一、换电脑使用
+请先完整解压到可写目录，例如桌面的 LabMate-v19。不要在压缩包预览窗口中打开网页。
+双击「01-打开学习中心.html」，推荐使用新版 Microsoft Edge 或 Chrome。输入昵称后在同一标签页内使用。不要单独拖出某个网页文件。
+双击「02-打开公网版.html」访问已发布版本。网址为
+https://instrument-learning-center-20261220.enchantingsheep128.chatgpt.site/
+移动设备也可以直接访问这个网址。填写问卷星需要联网。奖状可截图或打印为 PDF。
+
+二、编辑和预览
+用 VS Code 等纯文本编辑器打开整个 website 文件夹，按 UTF-8 保存，刷新浏览器查看效果。建议先复制一份备份。无需 npm 或编译。各仪器页面包含自己的样式和脚本。
+登录页 login.html   学习首页 呈现.html   我的学习主页 profile.html
+公用样式 style.css   登录与学习记录 app.js   进度 tracker.js   返回导航 back-nav.js
+问卷 feedback.html   奖状 certificate.html   问卷和奖状配置 cert-data.js
+报告 report.html   管理页面 admin.html   三台仪器内的突发事件 incidents.js
+图片 assets/
+离心机 simulators/LabMate-Simulators/centrifuge_sim_20261114/index.html
+PCR 仪 simulators/LabMate-Simulators/guide_test/t100_fpv_walkthrough.html
+PCR 屏幕 simulators/LabMate-Simulators/guide_test/t100_video_simulator.html
+PCR 现用视频 simulators/LabMate-Simulators/data/glasses_videos/rayneo_20261114_1711/walkthrough-v2.mp4
+移液器 simulators/移液器闯关暂定/pipette-trainer-levels-v2.html
+枪顶小窗 同目录 pipette-gear-model.html，六段演示在 media 文件夹。
+更换素材时保留相对路径、大小写及文件名。请保留网页间引用关系。原项目中的旧说明仅供历史参考，独立情景判断入口已取消。
+
+三、可选本机服务
+若浏览器限制本地文件存储、视频或嵌入页面，装有 Python 3.8 或更新版本的电脑可在 LabMate-v19 目录打开终端运行下列命令。
+Windows    py -3 preview.py
+macOS 或 Linux    python3 preview.py
+浏览器将打开 http://127.0.0.1:8765/login.html 。保持终端开启，结束时按 Ctrl+C。服务只监听本机。也可用 VS Code 的 Live Server 打开 website/login.html。
+
+四、交接范围
+此包包含正式站运行文件和可修改的源码，不含个人浏览记录、问卷后台数据、网站发布凭证或未用于正式站的原始拍摄素材。学习进度保存在当前浏览器，换电脑、换浏览器或改用另一网址不会自动同步。教师入口是前端演示功能，不宜存放敏感数据。
+本地修改不会自动更新公网。可将 website 内全部内容部署到静态托管服务的根目录。若更换域名，请同步更新公网入口。

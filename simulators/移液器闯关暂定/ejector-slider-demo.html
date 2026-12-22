@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>退枪头按钮 · 楔形按钮沿枪身下压（demo）</title>
+<style>
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:24px 16px 40px; background:#eef3f8; color:#0d3f66;
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex; justify-content:center;
+  }
+  .wrap{width:560px; max-width:100%;}
+  h1{font-size:17px; margin:0 0 4px; letter-spacing:-.01em;}
+  .sub{font-size:12.5px; color:#6d8aa0; margin:0 0 14px; line-height:1.65;}
+  .card{background:#fff; border:1px solid #dbe8f4; border-radius:18px;
+    box-shadow:0 12px 34px rgba(20,60,100,.09); overflow:hidden;}
+  .board{height:470px; background:linear-gradient(180deg,#f8fcff,#edf4fa);}
+  svg{display:block; width:100%; height:100%; user-select:none;}
+  #ejectBtn{transition:none;}
+  #ejHalo{opacity:0; pointer-events:none; transition:opacity .25s;}
+  #ejHalo.on{animation:ejHaloPulse 1.1s ease-in-out infinite;}
+  @keyframes ejHaloPulse{0%,100%{opacity:.42}50%{opacity:.95}}
+  @media (prefers-reduced-motion:reduce){#ejHalo.on{animation:none;opacity:.7;}}
+  #plateHit{cursor:grab; touch-action:none;}
+  #plateHit.dragging{cursor:grabbing;}
+  .bar{display:flex; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid #e4edf4;}
+  #status{font-size:13px; font-weight:700; color:#15805a; font-variant-numeric:tabular-nums;}
+  .spacer{flex:1;}
+  button{font:inherit; font-size:12.5px; font-weight:700; padding:7px 15px; border-radius:9px;
+    border:1px solid #b7c7d5; background:#fff; color:#0d3f66; cursor:pointer;}
+  button:hover{background:#f4faff;}
+  .note{font-size:12px; color:#6d8aa0; margin:10px 2px 0; line-height:1.65;}
+  kbd{background:#eef4fa; border:1px solid #d5e3ef; border-radius:4px; padding:1px 5px; font:inherit; font-size:11.5px;}
+  /* ===== 嵌入模式（?embed=1）：只留枪顶舞台，铺满容器、透明底、无标题/说明/状态栏 ===== */
+  html.ej-embed, html.ej-embed body{height:100%; background:#f7f5f2; overflow:hidden;}
+  html.ej-embed body{padding:0; display:block;}
+  html.ej-embed .wrap{width:100%; height:100%;}
+  html.ej-embed h1, html.ej-embed .sub, html.ej-embed .note, html.ej-embed .bar{display:none !important;}
+  html.ej-embed .card{height:100%; border:0; border-radius:0; box-shadow:none; background:transparent; overflow:hidden;}
+  html.ej-embed .board{height:100%; background:transparent;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>退枪头按钮 · 楔形按钮沿枪身下压</h1>
+  <p class="sub">按实拍建模：退枪头按钮是<b>右侧那块楔形按钮</b>（上边平、右边直、下边斜向左上、左端收尖，右侧最宽供拇指按压）。左侧印着 fully autoclavable 的<b>弯钩指托是静止的，不随按钮移动</b>。按住楔形按钮<b>沿枪身向下拖</b>，只有按钮下移；行程到底时按钮闪一下高亮表示已退头。松手回弹。没有蓝手指光标。</p>
+  <div class="card">
+    <div class="board">
+      <svg id="stage" viewBox="100 50 410 400" preserveAspectRatio="xMidYMid meet" aria-label="退枪头按钮模型（枪顶局部）">
+        <defs>
+          <linearGradient id="gBody" x1="0" x2="1">
+            <stop offset="0" stop-color="#b7c6d4"/><stop offset=".12" stop-color="#f4f8fc"/>
+            <stop offset=".45" stop-color="#ffffff"/><stop offset=".78" stop-color="#e2eaf2"/>
+            <stop offset="1" stop-color="#9fb2c3"/>
+          </linearGradient>
+          <linearGradient id="gKnob" x1="0" x2="1">
+            <stop offset="0" stop-color="#aebfd0"/><stop offset=".16" stop-color="#ffffff"/>
+            <stop offset=".55" stop-color="#f7fafc"/><stop offset=".84" stop-color="#dbe6ef"/>
+            <stop offset="1" stop-color="#94a9ba"/>
+          </linearGradient>
+          <linearGradient id="gCap" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#ffe477"/><stop offset=".55" stop-color="#f2c211"/>
+            <stop offset="1" stop-color="#d2a005"/>
+          </linearGradient>
+          <!-- 弯钩指托：实拍上缘有高光、下缘偏深的哑光灰 -->
+          <linearGradient id="gHook" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#9aa4ad"/><stop offset=".3" stop-color="#7d8892"/>
+            <stop offset=".7" stop-color="#5b6570"/><stop offset="1" stop-color="#444d56"/>
+          </linearGradient>
+          <!-- 弯钩指托：浅灰→深灰 -->
+          <linearGradient id="gPad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#d8dee4"/><stop offset=".42" stop-color="#aeb8c1"/>
+            <stop offset="1" stop-color="#7c8894"/>
+          </linearGradient>
+          <!-- 楔形退头按钮：实拍那种中深灰哑光面，上缘略亮 -->
+          <linearGradient id="gWedge" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#a8b0b8"/><stop offset=".18" stop-color="#8b949d"/>
+            <stop offset=".62" stop-color="#79838d"/><stop offset="1" stop-color="#6b747e"/>
+          </linearGradient>
+          <linearGradient id="gMetal" x1="0" x2="1">
+            <stop offset="0" stop-color="#a9b8c6"/><stop offset=".3" stop-color="#f4f8fc"/>
+            <stop offset=".7" stop-color="#dce6ee"/><stop offset="1" stop-color="#93a6b7"/>
+          </linearGradient>
+          <linearGradient id="gTip" x1="0" x2="1">
+            <stop offset="0" stop-color="#f7e6a8"/><stop offset=".45" stop-color="#ffe98f"/>
+            <stop offset="1" stop-color="#d6ac33"/>
+          </linearGradient>
+          <radialGradient id="gBg" cx="50%" cy="35%" r="70%">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9f1f8"/>
+          </radialGradient>
+          <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#2b5f88" flood-opacity=".22"/>
+          </filter>
+        </defs>
+
+        <rect width="560" height="640" fill="url(#gBg)"/>
+        <text x="24" y="34" font-size="11" font-weight="800" letter-spacing="2" fill="#8aa2b6">枪顶侧视 · 右侧楔形按钮下压（弯钩指托静止）</text>
+
+        <!-- 枪身（侧视图：正面白、右侧灰边）——只保留截到的上段 -->
+        <rect x="190" y="212" width="180" height="300" rx="15" fill="url(#gBody)" stroke="#93a8ba" stroke-width="1.4"/>
+        <rect x="350" y="224" width="11" height="276" rx="5" fill="#8498aa" opacity=".55"/>
+        <text x="222" y="330" font-size="17" font-family="Segoe UI,Arial,sans-serif" font-weight="800"
+              fill="#2f6fb0" transform="rotate(90 222 330)" opacity=".85">Research plus</text>
+
+        <!-- 黄色按帽（吸液按钮，不参与退头） -->
+        <ellipse cx="280" cy="62" rx="42" ry="8" fill="#ffe999" stroke="#b18504"/>
+        <rect x="238" y="62" width="84" height="29" rx="7" fill="url(#gCap)" stroke="#b18504"/>
+        <ellipse cx="280" cy="91" rx="42" ry="7" fill="#ffe999" opacity=".65"/>
+
+        <!-- 白色推杆 + 滚花体积旋钮 -->
+        <rect x="252" y="96" width="56" height="60" rx="4" fill="url(#gKnob)" stroke="#9fb2c3"/>
+        <ellipse cx="280" cy="155" rx="56" ry="10" fill="#e9f0f6" stroke="#9fb2c3"/>
+        <rect x="224" y="155" width="112" height="62" rx="4" fill="url(#gKnob)" stroke="#9fb2c3"/>
+        <g id="knurl" stroke="#93a6b8" stroke-width="1.3" opacity=".9"></g>
+
+        <!-- 静止：朝左的细长拱形弯钩指托（不随退头按钮移动） -->
+        <g id="fingerRest">
+          <!-- 细长弯钩：上缘外凸拱弧、下缘向上凹成细长弧带、左端钩尖圆钝下勾、右端连枪身处最厚 -->
+          <path d="M250 198 C216 188 182 186 152 198 C128 208 112 226 108 246
+                   C105 258 110 268 120 268 C132 268 140 250 154 236
+                   C180 212 212 212 236 224 C244 228 249 238 250 250 Z"
+                fill="url(#gHook)" stroke="#5b6772" stroke-width="1.4" filter="url(#soft)"/>
+          <!-- 上缘高光：沿拱弧 -->
+          <path d="M242 202 C212 193 182 191 154 203 C132 212 118 228 114 246"
+                fill="none" stroke="#dfe6ec" stroke-width="2" opacity=".5" stroke-linecap="round"/>
+          <text x="182" y="218" font-size="7" fill="#e8edf2" opacity=".55"
+                transform="rotate(-6 182 218)">fully autoclavable</text>
+        </g>
+
+        <!-- ===== 可活动：楔形退枪头按钮（只有它沿枪身下移，弯钩指托不动） ===== -->
+        <g id="ejectBtn">
+          <ellipse id="ejHalo" cx="320" cy="250" rx="86" ry="62" fill="none" stroke="#8b5cf6" stroke-width="4" style="filter:drop-shadow(0 0 3px rgba(139,92,246,.5));"/>
+          <!-- 楔形：上边平、右边直、下边斜向左上、左端收尖；右高左低，右侧最宽（拇指按压处） -->
+          <path d="M248 201 H379 Q390 201 390 212 V290 Q390 300 386 300 L248 244 Z"
+                fill="url(#gWedge)" stroke="#5b6772" stroke-width="1.4" filter="url(#soft)"/>
+          <path d="M250 203 H378" stroke="#c9d1d8" stroke-width="1.4" opacity=".55" stroke-linecap="round"/>
+          <path d="M258 206 H376" stroke="#ffffff" stroke-width="2.6" opacity=".4" stroke-linecap="round"/>
+          <!-- 下缘暗边：强化竖长楔形的厚度 -->
+          <path d="M252 246 L384 299" stroke="#4d565f" stroke-width="1.6" opacity=".35" fill="none"/>
+        </g>
+        <!-- 热区只盖住可动的楔形按钮（已随按钮加高），不再覆盖静止弯钩 -->
+        <rect id="plateHit" x="248" y="196" width="144" height="110" fill="transparent" pointer-events="all"/>
+        <text x="404" y="238" font-size="12" font-weight="800" fill="#15805a">退枪头按钮</text>
+        <path d="M398 234 H388" stroke="#1f9e74" stroke-width="1.5" fill="none"/>
+
+      </svg>
+    </div>
+    <div class="bar">
+      <span id="status">按住右侧楔形按钮，沿枪身向下拖</span>
+      <span class="spacer"></span>
+      <button id="resetBtn" type="button">重置</button>
+    </div>
+  </div>
+  <p class="note">建模依据：第一张侧视图比例 + 实拍原状态/压下状态 + 按钮特写。退枪头按钮＝<b>右侧楔形块</b>，<b>只有它沿枪身平滑向下</b>（行程 30 设计像素）；<b>左侧弯钩指托全程静止、不随按钮动</b>。行程到底触发退头。拖动跟手、松手回弹；轻点一下也会自动演示一次完整下压。按你的要求没有蓝色手指光标。<kbd>重置</kbd> 可反复观察。</p>
+</div>
+
+<script>
+(function () {
+  const EMBED = new URLSearchParams(location.search).has("embed");
+  if (EMBED) document.documentElement.classList.add("ej-embed");
+  const svg = document.getElementById("stage");
+  const plate = document.getElementById("ejectBtn");
+  const halo = document.getElementById("ejHalo");
+  const hit = document.getElementById("plateHit");
+  const status = document.getElementById("status");
+  const MAX_TRAVEL = 30;            // 设计坐标：楔形按钮的最大下移量
+  const TRIGGER_AT = 24;            // 到这个行程触发退头
+  let travel = 0, dragging = false, startClientY = 0, startTravel = 0, ejected = false, autoTimer = 0, autoTimer2 = 0;
+  let verdict = "idle";             // 嵌入模式判定态：idle / pending / ok / fail
+  let hintOn = false;              // 父页面要求给楔形按钮加拖动指引光圈
+  function setHint(on) {
+    hintOn = !!on;
+    if (halo) halo.classList.toggle("on", hintOn && !dragging && !ejected);
+  }
+
+  function postToParent(msg) {
+    if (!EMBED || window.parent === window) return;
+    try { window.parent.postMessage(Object.assign({ __ej: true }, msg), "*"); } catch (e) {}
+  }
+  function setStatus(t) { if (status) status.textContent = t; }
+  function scale() { const m = svg.getScreenCTM(); return m ? m.a || 1 : 1; }
+  function apply() { plate.style.transform = "translateY(" + travel.toFixed(1) + "px)"; }
+  function flashOk() {
+    // 枪顶局部没有枪头/桶口，退头反馈改为按钮整块闪一下高亮
+    plate.animate(
+      [
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.45) drop-shadow(0 0 8px rgba(31,158,116,.7))", offset: .35 },
+        { filter: "brightness(1)" }
+      ],
+      { duration: 520, easing: "ease-out" }
+    );
+  }
+
+  function dropTip() {
+    if (ejected) return;
+    if (EMBED) {
+      // 嵌入模式：压到底只是把「按退头按钮」的动作交给关卡判定，等父页面回 result 才定成败
+      if (verdict === "pending") return;
+      verdict = "pending";
+      setStatus("已按下 · 判定中…");
+      postToParent({ ej: "eject" });
+      return;
+    }
+    // 独立预览：本地直接演示成功高亮
+    ejected = true;
+    setStatus("按钮到底 · 已退头 ✓");
+    flashOk();
+  }
+
+  function down(e) {
+    if (e && e.button !== undefined && e.button !== 0) return;
+    clearTimeout(autoTimer); clearTimeout(autoTimer2);
+    dragging = true;
+    startClientY = e.clientY;
+    startTravel = travel;
+    plate.style.transition = "none";     // 拖动跟手，不加过渡
+    hit.classList.add("dragging");
+    if (halo) halo.classList.remove("on");  // 开始拖动：光圈淡出
+    postToParent({ ej: "drag", on: true });   // 让父页面在这期间别挪小窗
+    try { hit.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+
+  function move(e) {
+    if (!dragging) return;
+    const dy = (e.clientY - startClientY) / scale();   // 屏幕位移 → 设计坐标
+    travel = Math.max(0, Math.min(MAX_TRAVEL, startTravel + dy));
+    apply();
+    if (travel >= TRIGGER_AT) dropTip();
+    setStatus(ejected ? "按钮到底 · 已退头 ✓"
+                      : "按钮下移 " + Math.round(travel) + " / " + MAX_TRAVEL + " px");
+  }
+
+  function up() {
+    if (!dragging) return;
+    dragging = false;
+    hit.classList.remove("dragging");
+    setHint(hintOn);
+    postToParent({ ej: "drag", on: false });
+    if (travel < 4) {                    // 轻点：自动演示一次完整下压
+      autoTimer = setTimeout(() => {
+        plate.style.transition = "transform .22s ease-out";
+        travel = MAX_TRAVEL; apply();
+        setStatus("按钮下移 " + MAX_TRAVEL + " / " + MAX_TRAVEL + " px");
+        dropTip();
+        autoTimer2 = setTimeout(rebound, 420);
+      }, 30);
+      return;
+    }
+    rebound();
+  }
+
+  function rebound() {
+    // 嵌入模式：判定还没回来时保持按下的姿态，别抢先弹回，等 result 决定成败
+    if (EMBED && verdict === "pending") return;
+    plate.style.transition = "transform .30s cubic-bezier(.2,.8,.3,1)";
+    travel = 0; apply();
+    setStatus(ejected ? "已退头 ✓ · 点「重置」再来一次" : "按住右侧楔形按钮，沿枪身向下拖");
+  }
+
+  hit.addEventListener("pointerdown", down);
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+  window.addEventListener("blur", up);
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    clearTimeout(autoTimer); clearTimeout(autoTimer2);
+    dragging = false; hit.classList.remove("dragging");
+    ejected = false; verdict = "idle"; travel = 0;
+    plate.style.transition = "transform .25s ease-out"; apply();
+    plate.getAnimations().forEach(a => a.cancel());
+    setStatus("按住右侧楔形按钮，沿枪身向下拖");
+  });
+
+  // 滚花竖纹
+  const knurl = document.getElementById("knurl");
+  let s = "";
+  for (let i = 0; i < 28; i++) {
+    const x = 229 + i * 3.8;
+    s += '<line x1="' + x.toFixed(1) + '" y1="157" x2="' + x.toFixed(1) + '" y2="215"/>';
+  }
+  knurl.innerHTML = s;
+
+  /* ===== 嵌入模式：接收父页面判定结果 ===== */
+  if (EMBED) {
+    window.addEventListener("message", e => {
+      const d = e.data;
+      if (!d || d.__ej !== true) return;
+      if (d.ej === "hint") setHint(d.on);
+      else if (d.ej === "result") {
+        if (d.ok) {
+          setHint(false);
+          verdict = "ok";
+          ejected = true;
+          flashOk();
+          setStatus("已退头 ✓");
+        } else {
+          // 失败：按钮回弹、可重试；失败原因由父页面用红字提示
+          verdict = "fail";
+          setStatus(d.reason || "还不能退头");
+          plate.style.transition = "transform .30s cubic-bezier(.2,.8,.3,1)";
+          travel = 0; apply();
+          autoTimer2 = setTimeout(() => { verdict = "idle"; }, 320);
+        }
+      }
+    });
+    postToParent({ ej: "ready" });   // 就绪握手（父页面收到后无需下发配置，判定按实时状态）
+  }
+})();
+</script>
+</body>
+</html>

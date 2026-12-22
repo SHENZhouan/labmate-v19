@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仪器学习中心</title>
+  <link rel="stylesheet" href="style.css?v=mission2">
+</head>
+<body class="page-home page-home-entry" data-page="home">
+  <header class="site-header">
+    <!-- 首页为根页面：不显示返回按钮，仅保留与内页同宽的占位，Logo 位置与内页一致 -->
+    <div class="site-header-left">
+      <span class="ilc-back-slot" aria-hidden="true"></span>
+      <!-- TODO: 换成你们自己的站点名称 -->
+      <div class="logo">仪器学习中心</div>
+    </div>
+    <nav>
+      <a href="呈现.html" aria-current="page">首页</a>
+      <span class="bj-clock" id="bj-clock" title="北京时间 (UTC+8)">北京时间加载中…</span>
+    </nav>
+    <!-- 右上角用户名：点击展开「我的学习主页 / 切换账号 / 退出登录」 -->
+    <div class="user-menu" id="user-menu" style="display:none">
+      <button class="user-menu-trigger" id="user-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="user-avatar" id="user-avatar">学</span>
+        <span class="user-menu-name" id="user-menu-name"></span>
+        <span class="caret">▾</span>
+      </button>
+      <div class="user-menu-dropdown" id="user-menu-dropdown">
+        <button class="user-menu-item" id="menu-profile" type="button">我的学习主页<span class="en">My profile</span></button>
+        <div class="user-menu-sep"></div>
+        <button class="user-menu-item" id="menu-switch" type="button">切换账号<span class="en">Switch account</span></button>
+        <div class="user-menu-sep"></div>
+        <button class="user-menu-item danger" id="menu-logout" type="button">退出登录<span class="en">Sign out</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <!-- 欢迎语由脚本按登录身份动态填充：{用户名}，欢迎回来！ -->
+      <p class="hero-lead" id="hero-greeting">从一次动手体验，认识实验室仪器。</p>
+      <p class="hero-intro">从一次动手体验，认识实验室仪器。</p>
+      <div class="hero-actions">
+        <!-- 主线任务是第一主按钮；教师登录后由脚本切换为主按钮 -->
+        <a href="simulators/LabMate-Simulators/centrifuge_sim_20261114/index.html?from=home&amp;v=20261219n" class="btn btn-primary btn-hero btn-start-hero" id="hero-start-btn"><span aria-hidden="true">🎯</span> <span>开始今日主任务</span></a>
+        <!-- 次按钮：进入个人学习主页 -->
+        <a href="profile.html?from=home" class="btn btn-hero btn-hero-ghost" id="hero-profile-btn"><span id="hero-profile-ico" aria-hidden="true">🏠</span> <span id="hero-profile-text">我的学习主页</span></a>
+      </div>
+
+      <!-- 只读勋章状态行：纯状态展示，不可点击、不重复个人主页入口 -->
+      <div class="hero-summary" id="hero-summary" role="status" aria-live="polite">
+        <span class="hero-summary-dot" aria-hidden="true"></span>
+        <span id="hero-summary-text">正在读取本机学习记录…</span>
+      </div>
+
+      <!-- 活动任务条：静态活动引导，仅视觉展示，不代表真实进度（放大提亮） -->
+      <div class="mission-bar" role="note" aria-label="今日主线任务">
+        <span class="mission-tag"><span aria-hidden="true">🎯</span> 今日主线任务</span>
+        <div class="mission-body">
+          <div class="mission-title">小型离心机：配平与运行挑战</div>
+          <div class="mission-sub">先完成主线任务，再探索移液枪与 PCR 仪</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="instrument-overview" aria-labelledby="instrument-overview-title">
+      <div class="instrument-overview-heading">
+        <h2 id="instrument-overview-title">认识三种仪器</h2>
+        <p>按实验类型了解本次活动中的仪器</p>
+      </div>
+      <div class="instrument-overview-grid">
+        <article class="instrument-overview-item">
+          <span class="instrument-overview-type">样品离心分离类</span>
+          <div class="instrument-overview-image"><img src="assets/centrifuge.jpg" alt="小型离心机"></div>
+          <h3>小型离心机</h3>
+          <p>用于样品离心分离</p>
+        </article>
+        <article class="instrument-overview-item">
+          <span class="instrument-overview-type">液体移取类</span>
+          <div class="instrument-overview-image"><img src="assets/pipette.png" alt="移液枪"></div>
+          <h3>移液枪</h3>
+          <p>用于精确移取液体</p>
+        </article>
+        <article class="instrument-overview-item">
+          <span class="instrument-overview-type">核酸扩增类</span>
+          <div class="instrument-overview-image"><img src="assets/pcr.jpg" alt="PCR 仪"></div>
+          <h3>PCR 仪</h3>
+          <p>用于核酸扩增</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <!-- TODO: 页脚文字可修改 -->
+    <p>© 2026 仪器学习中心 · 仅用于内部学习交流</p>
+  </footer>
+
+  <script src="app.js?v=20261219b"></script>
+  <script src="cert-data.js?v=20261218a"></script>
+  <script>
+    const greeting = document.getElementById("hero-greeting");
+    const heroStart = document.getElementById("hero-start-btn");
+    const heroProfileBtn = document.getElementById("hero-profile-btn");
+    const heroIco = document.getElementById("hero-profile-ico");
+    const heroText = document.getElementById("hero-profile-text");
+    const userMenu = document.getElementById("user-menu");
+    const menuName = document.getElementById("user-menu-name");
+    const menuAvatar = document.getElementById("user-avatar");
+    const trigger = document.getElementById("user-menu-trigger");
+    const dropdown = document.getElementById("user-menu-dropdown");
+    const summaryEl = document.getElementById("hero-summary");
+    const summaryText = document.getElementById("hero-summary-text");
+    /* 姓名统一取登录身份，数字 0 / 123 等原样显示，仅空值/异常兜底「学习者」 */
+    let currentName = "学习者";
+
+    if (ilcIsTeacher()) {
+      menuName.textContent = "管理员";
+      menuAvatar.textContent = "管";
+      greeting.textContent = "管理员你好，查看仪器学习分类，或进入用户报告中心管理学习记录。";
+      heroStart.hidden = true;
+      heroProfileBtn.href = "admin.html";
+      heroIco.textContent = "📊";
+      heroText.textContent = "用户报告中心";
+      summaryEl.style.display = "none";
+      /* 教师态：卡片仅作分类展示，隐藏学习状态文字（无学生进度） */
+      document.querySelectorAll(".entry-card-readonly .entry-state").forEach((el) => { el.hidden = true; });
+    } else {
+      currentName = ilcDisplayUser();
+      menuName.textContent = currentName;
+      menuAvatar.textContent = String(currentName).charAt(0);
+      greeting.textContent = currentName + "，欢迎回来！";
+      heroStart.hidden = false;
+      heroProfileBtn.href = "profile.html?from=home";
+      heroIco.textContent = "🏠";
+      heroText.textContent = "我的学习主页";
+      summaryEl.style.display = "";
+    }
+    userMenu.style.display = "";
+
+    /* 点击用户名展开 / 收起下拉菜单 */
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = dropdown.classList.toggle("open");
+      trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    /* 点击空白处收起菜单 */
+    document.addEventListener("click", (e) => {
+      if (!userMenu.contains(e.target)) {
+        dropdown.classList.remove("open");
+        trigger.setAttribute("aria-expanded", "false");
+      }
+    });
+    /* 我的学习主页 */
+    document.getElementById("menu-profile").addEventListener("click", () => { location.href = "profile.html?from=home"; });
+    /* 切换账号：清除当前身份，回到登录页重新选择身份 */
+    document.getElementById("menu-switch").addEventListener("click", () => {
+      ilcLogout();
+      location.href = "login.html";
+    });
+    /* 退出登录 */
+    document.getElementById("menu-logout").addEventListener("click", () => {
+      if (!confirm("确定退出登录吗？ / Sign out?")) return;
+      ilcLogout();
+      location.href = "login.html";
+    });
+
+    function refreshEntry() {
+      if (ilcIsTeacher()) return;
+      const bs = ilcGetBadgeStates();
+      summaryText.textContent = bs.all
+        ? "已集齐 3 / 3 枚勋章 · 奖状已解锁"
+        : "已点亮 " + bs.count + " / 3 枚勋章";
+      summaryEl.classList.toggle("is-ready", !!bs.all);
+      /* 集齐三枚时次按钮追加「领奖状」提示，仍是唯一的个人主页入口 */
+      heroText.textContent = bs.all ? "我的学习主页 · 领奖状" : "我的学习主页";
+    }
+    if (!ilcIsTeacher()) {
+      refreshEntry();
+      window.addEventListener("pageshow", (e) => { if (e.persisted) refreshEntry(); });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshEntry(); });
+      window.addEventListener("storage", (e) => {
+        if (e.key === null || e.key === "ilc_data_v1" || e.key === "ilc_current_user") refreshEntry();
+      });
+    }
+
+    /* 顶部北京时间：按 Asia/Shanghai 时区实时显示，每秒刷新，不受本机时区影响 */
+    (function startBjClock() {
+      const el = document.getElementById("bj-clock");
+      if (!el) return;
+      const fmt = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hourCycle: "h23", weekday: "long"
+      });
+      function render() {
+        const parts = fmt.formatToParts(new Date());
+        const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+        let hour = get("hour");
+        if (hour === "24") hour = "00"; /* 个别环境午夜会给出 24 点 */
+        const date = get("year") + "-" + get("month") + "-" + get("day");
+        const time = hour + ":" + get("minute") + ":" + get("second");
+        el.innerHTML =
+          '<span class="bj-clock-icon">🕐</span> 北京时间 <span class="bj-clock-time">' +
+          date + " " + time + "</span> " + get("weekday");
+      }
+      render();
+      setInterval(render, 1000);
+    })();
+  </script>
+</body>
+</html>

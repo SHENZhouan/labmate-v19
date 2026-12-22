@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T100 上机教程</title>
+<style>
+:root{
+  --bg:#060b10; --bg2:#0a1219; --panel:#0e1822; --panel2:#12202c;
+  --line:#213342; --line-soft:#182734; --ink:#e9f3fa; --dim:#8ea8ba; --dim2:#6c8496;
+  --cyan:#4de0b0; --cyan-dim:#1a8f6b; --blue:#53a9ff; --warn:#ffc266; --red:#ff7b72;
+  --shadow:0 20px 50px rgba(0,0,0,.45);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;line-height:1.6;min-height:100vh;
+  background:
+    radial-gradient(1200px 600px at 12% -10%,rgba(42,110,150,.28),transparent 60%),
+    radial-gradient(900px 500px at 92% 10%,rgba(77,224,176,.10),transparent 55%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;}
+[hidden]{display:none!important;}
+.mono{font-family:"Cascadia Mono",Consolas,monospace;}
+
+/* top */
+.fpv-top{max-width:1280px;margin:0 auto;padding:18px 22px 10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.fpv-brand{display:flex;align-items:center;gap:13px;}
+.fpv-chip{display:inline-flex;align-items:center;justify-content:center;height:36px;min-width:52px;padding:0 12px;
+  border-radius:10px;background:linear-gradient(180deg,#37d9a8,#128a66);color:#03110c;font-weight:800;font-size:12px;
+  letter-spacing:.12em;box-shadow:0 6px 16px rgba(35,200,150,.22);}
+.fpv-chip.small{height:26px;min-width:38px;font-size:10px;border-radius:7px;box-shadow:none;}
+.fpv-brand h1{font-size:20px;margin:0 0 2px;letter-spacing:.2px;}
+.fpv-brand p{margin:0;font-size:12.5px;color:var(--dim);}
+.fpv-top-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.fpv-progress{display:flex;gap:5px;}
+.fpv-progress i{display:block;width:24px;height:5px;border-radius:999px;background:#1b2c3a;transition:.25s;}
+.fpv-progress i.done{background:var(--cyan-dim);}
+.fpv-progress i.on{background:var(--cyan);box-shadow:0 0 10px rgba(77,224,176,.5);}
+#topStep{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;}
+.fpv-btn{appearance:none;border:1px solid #2a4053;background:#142534;color:#dceaf4;border-radius:9px;
+  padding:9px 13px;font-size:12.5px;cursor:pointer;transition:.15s;white-space:nowrap;}
+.fpv-btn:hover{filter:brightness(1.15);border-color:#3c5a72;}
+.fpv-btn.primary{background:linear-gradient(180deg,#32d7a5,#128a66);border-color:#45e0b3;color:#03110c;font-weight:700;}
+.fpv-btn.primary:hover{background:linear-gradient(180deg,#42e4b4,#15996f);}
+.fpv-btn.ready{box-shadow:0 0 0 3px rgba(77,224,176,.18),0 0 20px rgba(77,224,176,.45);}
+.fpv-btn.ghost{background:transparent;color:#a9c3d6;}
+.fpv-btn.ghost:hover{background:rgba(255,255,255,.05);}
+.fpv-btn.wide{width:100%;margin-top:8px;}
+.fpv-btn:disabled{opacity:.4;cursor:default;}
+
+/* layout */
+.fpv-main{max-width:1280px;margin:0 auto;padding:8px 22px 40px;display:grid;
+  grid-template-columns:minmax(0,1fr) 420px;gap:22px;align-items:start;}
+.fpv-stage-col{min-width:0;display:flex;flex-direction:column;align-items:center;}
+.fpv-stage{position:relative;height:min(82vh,860px);aspect-ratio:3/4;max-width:100%;border-radius:18px;overflow:hidden;
+  background:#000;border:1px solid #24394a;box-shadow:var(--shadow),0 0 0 1px rgba(255,255,255,.03) inset;}
+.fpv-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;}
+.fpv-vignette{position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(2,6,9,.7) 0%,rgba(2,6,9,0) 22%,rgba(2,6,9,0) 68%,rgba(2,6,9,.78) 100%),
+    radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.22) 100%);}
+.fpv-stage-step{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;
+  background:rgba(4,10,14,.62);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:6px 12px 6px 7px;
+  backdrop-filter:blur(5px);}
+.fpv-stage-step span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
+  background:var(--cyan);color:#03110c;font-weight:800;font-size:10.5px;}
+.fpv-stage-step b{font-size:12px;font-weight:600;}
+.fpv-hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:11.5px;color:#cfe1ee;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);pointer-events:none;transition:.2s;}
+.fpv-loading{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#9fb6c7;
+  font-size:12px;letter-spacing:.06em;z-index:30;transition:opacity .35s;}
+.fpv-loading.hide{opacity:0;pointer-events:none;}
+.fpv-loading.err{color:#ffb4ad;}
+
+/* hotspots */
+.fpv-hotspots{position:absolute;inset:0;pointer-events:none;z-index:10;}
+.fpv-hotspot{position:absolute;width:132px;height:132px;transform:translate(-50%,-50%);border:0;background:transparent;
+  cursor:pointer;pointer-events:auto;padding:0;color:inherit;}
+.fpv-shape-layer{position:absolute;inset:0;z-index:9;pointer-events:none;}
+.fpv-shape{fill:rgba(77,224,176,.10);stroke:rgba(77,224,176,.95);stroke-width:3;
+  stroke-dasharray:10 7;stroke-linejoin:round;stroke-linecap:round;
+  filter:drop-shadow(0 0 7px rgba(77,224,176,.7));animation:shapeDash 1.8s linear infinite;}
+.fpv-shape.screen{fill:rgba(83,169,255,.10);stroke:#7cc4ff;
+  filter:drop-shadow(0 0 7px rgba(83,169,255,.75));}
+.fpv-shape.flash{animation:shapeFlash .55s ease-in-out 3;}
+@keyframes shapeDash{to{stroke-dashoffset:-34;}}
+@keyframes shapeFlash{50%{stroke:#fff;fill:rgba(255,255,255,.22);filter:drop-shadow(0 0 16px #fff);}}
+.fpv-lbl{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);
+  width:max-content;max-width:250px;white-space:normal;text-align:left;
+  background:rgba(4,10,14,.92);border:1px solid rgba(77,224,176,.65);color:#eafff8;font-size:11.5px;
+  padding:7px 10px;border-radius:10px;box-shadow:0 5px 18px rgba(0,0,0,.45);letter-spacing:.02em;
+  line-height:1.45;}
+.fpv-lbl .fpv-know{display:block;font-size:10.8px;line-height:1.5;color:#b9d3e4;
+  border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:5px;margin-bottom:5px;}
+.fpv-hotspot.low .fpv-lbl{top:auto;bottom:calc(100% + 8px);}
+.fpv-lbl b{color:var(--cyan);font-weight:700;}
+.fpv-hotspot.screen .fpv-lbl{border-color:rgba(83,169,255,.7);}
+.fpv-hotspot.screen .fpv-lbl b{color:var(--blue);}
+
+.fpv-eyebrow{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);font-weight:700;}
+
+/* complete */
+.fpv-complete{position:absolute;inset:0;display:none;z-index:20;place-items:center;padding:18px;
+  background:rgba(3,7,10,.84);backdrop-filter:blur(6px);}
+.fpv-complete.show{display:grid;}
+.fpv-complete-card{width:min(410px,100%);background:linear-gradient(180deg,#0f1d28,#0a131b);
+  border:1px solid #2a4053;border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);}
+.fpv-complete-card h2{font-size:20px;margin:6px 0 12px;}
+.fpv-complete-card ol{margin:0 0 14px;padding-left:20px;color:#cfe0ec;font-size:12.5px;line-height:1.9;}
+.fpv-complete-card .row{display:flex;gap:8px;flex-wrap:wrap;}
+.fpv-complete-card .row a,.fpv-report-card .row a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.fpv-learned-note{margin:9px 0 14px;padding:9px 11px;border:1px solid rgba(77,224,176,.34);border-radius:9px;background:rgba(77,224,176,.1);color:#bff3e2;font-size:12.5px;line-height:1.55}
+.fpv-learned-note[hidden]{display:none!important}
+
+/* transport */
+.fpv-transport{width:100%;display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;
+  background:rgba(10,20,28,.85);border:1px solid var(--line);border-radius:12px;}
+.fpv-icon{appearance:none;width:34px;height:34px;border-radius:8px;border:1px solid #2a4053;background:#142534;
+  color:#dceaf4;cursor:pointer;font-size:13px;display:grid;place-items:center;transition:.15s;flex:none;}
+.fpv-icon:hover{filter:brightness(1.18);}
+.fpv-track{position:relative;flex:1;height:7px;border-radius:999px;background:#1a2a38;overflow:hidden;min-width:80px;}
+.fpv-track-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#2abf92,#4de0b0);transition:width .1s linear;}
+.fpv-track-skip{position:absolute;left:13%;width:78%;top:0;bottom:0;background:rgba(255,255,255,.08);
+  border-left:1px solid rgba(255,255,255,.2);border-right:1px solid rgba(255,255,255,.2);pointer-events:none;}
+.fpv-time{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.fpv-stage-note{font-size:11px;color:var(--dim2);margin-top:8px;text-align:center;line-height:1.5;}
+.fpv-stage-skip{position:absolute;right:14px;top:14px;z-index:12;background:rgba(4,10,14,.86);border-color:rgba(77,224,176,.65);color:#eafff8;box-shadow:0 4px 18px rgba(0,0,0,.4);}
+
+/* hud */
+.fpv-hud{min-width:0;}
+.fpv-card{background:linear-gradient(180deg,var(--panel),#0b141c);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(0,0,0,.18);}
+.fpv-card h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 9px;font-weight:700;}
+.fpv-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.fpv-card-head span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;}
+.fpv-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.fpv-steps li{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:center;padding:7px 8px;border-radius:9px;
+  border:1px solid transparent;color:var(--dim);transition:.2s;}
+.fpv-steps li .num{width:24px;height:24px;border-radius:50%;border:1px solid #2a4053;display:grid;place-items:center;
+  font-size:10.5px;font-weight:700;color:#a9c3d6;background:#101d27;}
+.fpv-steps li b{display:block;font-size:12.5px;color:#d7e6f1;line-height:1.25;font-weight:600;}
+.fpv-steps li small{display:block;font-size:10.5px;color:var(--dim2);line-height:1.35;margin-top:1px;}
+.fpv-steps li.active{background:rgba(77,224,176,.075);border-color:rgba(77,224,176,.28);}
+.fpv-steps li.active .num{background:var(--cyan);border-color:var(--cyan);color:#03110c;}
+.fpv-steps li.done .num{background:var(--cyan-dim);border-color:var(--cyan-dim);color:#eafff8;}
+.fpv-steps li.done b{color:#9fe8c8;}
+.fpv-card .fpv-eyebrow{margin-bottom:2px;}
+.fpv-card h2#curTitle{font-size:19px;color:#fff;margin:4px 0 5px;text-transform:none;letter-spacing:0;}
+.fpv-card p{font-size:12.4px;color:var(--dim);line-height:1.65;margin:0;}
+.fpv-focus{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:7px 10px;border-radius:8px;
+  background:rgba(83,169,255,.08);border:1px solid rgba(83,169,255,.22);color:#cfe7ff;font-size:11.8px;}
+.fpv-focus .fpv-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 4px rgba(77,224,176,.14);flex:none;}
+.fpv-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+.fpv-meta div{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--dim);
+  padding:6px 0;border-bottom:1px dashed var(--line-soft);}
+.fpv-meta div:last-of-type{border-bottom:0;}
+.fpv-meta b{color:#d7e6f1;font-weight:600;text-align:right;}
+
+/* ui overlay */
+.fpv-ui-overlay{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;background:rgba(2,6,10,.97);
+  backdrop-filter:blur(8px);}
+.fpv-ui-overlay.show{display:flex;}
+.fpv-ui-head{height:62px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 18px;border-bottom:1px solid var(--line);background:rgba(8,16,22,.9);}
+.fpv-ui-title{display:flex;align-items:center;gap:10px;min-width:0;}
+.fpv-ui-title b{display:block;font-size:15px;line-height:1.2;}
+.fpv-ui-title small{display:block;font-size:11px;color:var(--dim);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fpv-ui-title small.ui-target{color:#9fc7e8;font-size:10.5px;}
+.fpv-ui-actions{display:flex;align-items:center;gap:8px;flex:none;}
+.fpv-ui-body{flex:1;min-height:0;padding:12px 16px 16px;}
+.fpv-ui-body iframe{width:100%;height:100%;border:0;border-radius:12px;background:#070c12;
+  box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05) inset;}
+.fpv-ui-overlay .fpv-icon{width:34px;height:34px;font-size:18px;}
+
+@media(max-width:1080px){
+  .fpv-main{grid-template-columns:1fr;max-width:760px;}
+  .fpv-stage{height:auto;width:min(100%,560px);aspect-ratio:3/4;margin:0 auto;}
+  .fpv-hud{max-width:620px;margin:0 auto;width:100%;}
+}
+@media(max-width:560px){
+  .fpv-top{padding:14px 14px 6px;}
+  .fpv-main{padding:6px 14px 30px;gap:14px;}
+  .fpv-brand h1{font-size:17px;}
+  .fpv-brand p{font-size:11.5px;}
+  .fpv-top-right{gap:8px;}
+  .fpv-progress i{width:18px;}
+  .fpv-card{padding:12px 13px;}
+  .fpv-hotspot{width:112px;height:112px;}
+  .fpv-lbl{font-size:10.5px;padding:5px 9px;}
+  .fpv-ui-head{height:auto;min-height:62px;padding:10px 12px;flex-wrap:wrap;}
+  .fpv-ui-title small{white-space:normal;}
+  .fpv-ui-body{padding:8px;}
+  .fpv-task-entry{right:10px;bottom:48px;}
+  .fpv-task-entry .fpv-btn{padding:8px 11px;font-size:12px;}
+}
+
+/* ============ mode switch ============ */
+.mode-switch{display:flex;padding:3px;border-radius:10px;background:#0c1721;border:1px solid #24384a;}
+.mode-switch button{appearance:none;border:0;background:transparent;color:#8ea8ba;border-radius:8px;
+  padding:6px 14px;font-size:12.5px;cursor:pointer;transition:.15s;letter-spacing:.02em;}
+.mode-switch button:hover{color:#dceaf4;}
+.mode-switch button[aria-selected="true"]{background:linear-gradient(180deg,#1d3546,#152635);color:#eafff8;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.35);font-weight:600;}
+body[data-mode="task"] .mode-switch button[aria-selected="true"]{background:linear-gradient(180deg,#2b4a63,#1a2f40);color:#eaf5ff;}
+body[data-mode="task"] #topProgress,
+body[data-mode="task"] #topStep{display:none;}
+body[data-mode="task"] .fpv-stage-step span{background:var(--blue);}
+body[data-mode="task"] .fpv-track-skip{display:none;}
+
+/* task entry button on stage */
+.fpv-task-entry{position:absolute;right:14px;bottom:14px;z-index:12;}
+.fpv-task-entry .fpv-btn{box-shadow:0 8px 22px rgba(0,0,0,.45);}
+
+/* task hud */
+.fpv-task-goal{font-size:12.8px;line-height:1.75;color:#d7e6f1;}
+.fpv-task-goal b{color:#9fe8c8;font-weight:600;}
+.fpv-small{font-size:11.4px;color:var(--dim);line-height:1.6;margin:8px 0 0;}
+.fpv-muted{color:var(--dim2);}
+.fpv-task-log{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;
+  max-height:190px;overflow:auto;}
+.fpv-task-log li{display:flex;gap:8px;align-items:baseline;font-size:11.5px;color:#b9cede;
+  padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.03);}
+.fpv-task-log li .t{color:#6c8496;font-variant-numeric:tabular-nums;flex:none;}
+.fpv-task-log li.bad{background:rgba(255,123,114,.1);color:#ffc7c2;}
+.fpv-task-log li.empty{background:transparent;color:#5d748a;font-style:italic;}
+
+/* mini protocol table in tutorial hud */
+.fpv-mini-table{margin:9px 0 0;display:grid;grid-template-columns:52px 1fr 1fr;gap:4px 8px;font-size:11.5px;}
+.fpv-mini-table .h{color:#6c8496;font-size:10px;letter-spacing:.08em;text-transform:uppercase;}
+.fpv-mini-table .n{color:#6c8496;white-space:nowrap;}
+.fpv-mini-table .v{color:#d7e6f1;font-variant-numeric:tabular-nums;}
+.fpv-mini-table .v b{color:#9fe8c8;font-weight:600;}
+.fpv-mini-table .row-goto .v{color:#ffd08a;}
+
+/* task report */
+.fpv-report{position:absolute;inset:0;z-index:22;display:none;place-items:center;padding:16px;
+  background:rgba(3,7,10,.86);backdrop-filter:blur(6px);}
+.fpv-report.show{display:grid;}
+.fpv-report-card{width:min(470px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#0f1d28,#0a131b);
+  border:1px solid #2a4053;border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);}
+.fpv-report-card h2{font-size:20px;margin:6px 0 6px;}
+.fpv-rep-sum{font-size:12.5px;color:#b9cede;margin:0 0 12px;line-height:1.6;}
+.fpv-rep-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;}
+.fpv-rep-list li{display:grid;grid-template-columns:18px 1fr;gap:8px;padding:8px 10px;border-radius:9px;
+  border:1px solid transparent;font-size:12px;line-height:1.55;}
+.fpv-rep-list li .ic{font-size:12px;line-height:1.5;}
+.fpv-rep-list li b{display:block;font-size:12.2px;font-weight:600;color:#e6f2fa;}
+.fpv-rep-list li small{display:block;color:#9fb6c7;font-size:11.3px;margin-top:2px;}
+.fpv-rep-list li small em{color:#ffd08a;font-style:normal;}
+.fpv-rep-list li.ok{background:rgba(77,224,176,.07);border-color:rgba(77,224,176,.22);}
+.fpv-rep-list li.ok .ic{color:var(--cyan);}
+.fpv-rep-list li.warn{background:rgba(255,194,102,.08);border-color:rgba(255,194,102,.26);}
+.fpv-rep-list li.warn .ic{color:var(--warn);}
+.fpv-rep-list li.bad{background:rgba(255,123,114,.08);border-color:rgba(255,123,114,.26);}
+.fpv-rep-list li.bad .ic{color:var(--red);}
+
+/* screen guide inside the UI overlay */
+.fpv-ui-body{display:flex;gap:14px;align-items:stretch;}
+.fpv-ui-guide{flex:0 0 300px;min-height:0;display:flex;flex-direction:column;transform:translateX(10px);
+  background:linear-gradient(180deg,#0e1a24,#0a131b);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.fpv-ui-guide[hidden]{display:none;}
+.fpv-g-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.02);}
+.fpv-g-head b{font-size:12.5px;color:#dceaf4;}
+.fpv-g-head span{font-size:10px;color:#6c8496;letter-spacing:.08em;}
+.fpv-g-body{flex:1;min-height:0;overflow:auto;padding:10px 12px 14px;}
+.fpv-g-body h4{margin:12px 0 6px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8ea8ba;}
+.fpv-g-body h4:first-child{margin-top:2px;}
+.fpv-g-body p{font-size:12.2px;color:#b9cede;line-height:1.6;margin:0 0 6px;}
+.fpv-g-body ol,.fpv-g-body ul{margin:0;padding-left:16px;font-size:12.2px;color:#b9cede;line-height:1.65;}
+.fpv-g-body li{margin:0 0 4px;}
+.fpv-g-body li b{color:#dceaf4;font-weight:600;}
+.fpv-g-body code{font-family:Consolas,monospace;font-size:10.8px;background:#12202c;border:1px solid #223546;
+  border-radius:4px;padding:0 4px;color:#a8e6cd;}
+.fpv-g-table{width:100%;border-collapse:collapse;font-size:11.2px;margin:2px 0 4px;}
+.fpv-g-table th{text-align:left;color:#6c8496;font-weight:500;font-size:10px;letter-spacing:.06em;padding:2px 4px;}
+.fpv-g-table td{padding:3px 4px;border-top:1px solid #16242f;color:#cfe0ec;font-variant-numeric:tabular-nums;}
+.fpv-g-table td b{color:#9fe8c8;font-weight:600;}
+.fpv-g-table tr.goto td{color:#ffd08a;}
+.fpv-g-note{margin-top:8px;padding:8px 9px;border-radius:8px;background:rgba(255,194,102,.08);
+  border:1px solid rgba(255,194,102,.22);font-size:11.2px;color:#ffd9a3;line-height:1.55;}
+
+@media(max-width:1080px){
+  .fpv-ui-body{flex-direction:column;}
+  .fpv-ui-guide{flex:0 0 auto;max-height:38vh;transform:none;}
+}
+
+/* invisible task hit zones */
+.fpv-hits{position:absolute;inset:0;pointer-events:none;z-index:9;}
+.fpv-hit{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;
+  padding:0;cursor:pointer;pointer-events:auto;border-radius:50%;}
+.fpv-hit:focus{outline:none;}
+
+body[data-mode="task"] .fpv-transport{display:none;}
+body[data-mode="task"] .fpv-stage-note{margin-top:12px;}
+
+/* ============ 突发情况 ============ */
+.fpv-btn.danger{background:linear-gradient(180deg,#ff6b60,#c8352b);border-color:#ff8a80;color:#fff;font-weight:700;}
+.fpv-btn.danger:hover{background:linear-gradient(180deg,#ff7c72,#d63b30);}
+body[data-mode="sos"] .fpv-transport{display:none;}
+body[data-mode="sos"] #stageHint{display:none;}
+body[data-mode="sos"] .fpv-stage-note{margin-top:12px;}
+body[data-mode="sos"] .mode-switch button[aria-selected="true"]{background:linear-gradient(180deg,#5c2f2c,#3a1f1d);color:#ffd9d5;}
+.fpv-eyebrow-warn{color:var(--red)!important;}
+.fpv-brief{position:absolute;inset:0;z-index:19;display:none;place-items:center;padding:18px;}
+.fpv-brief.show{display:grid;}
+.fpv-brief-card{width:min(430px,100%);max-height:100%;overflow:auto;border:1px solid;border-radius:16px;padding:18px;}
+.fpv-brief-card h2{font-size:19px;margin:6px 0 8px;color:#20343b;}
+.fpv-brief-card p{font-size:12.6px;color:#465f68;line-height:1.65;margin:0 0 9px;}
+.fpv-brief-card .fpv-btn{margin-top:4px;}
+.fpv-sos{position:absolute;inset:0;z-index:18;display:none;place-items:center;padding:18px;
+  background:linear-gradient(180deg,rgba(30,6,6,.9),rgba(6,10,14,.92));}
+.fpv-sos.show{display:grid;}
+.fpv-sos-card{width:min(430px,100%);background:linear-gradient(180deg,#241214,#140d0f);
+  border:1px solid rgba(255,123,114,.45);border-radius:16px;padding:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,123,114,.12) inset;}
+.fpv-sos-card h2{font-size:19px;margin:6px 0 8px;color:#ffe9e6;}
+.fpv-sos-card p{font-size:12.4px;color:#e3c9c6;line-height:1.65;margin:0 0 10px;}
+.fpv-sos-objective{font-size:13px;line-height:1.6;color:#e8f3fa;margin:0 0 6px;}
+.fpv-sos-card .row{margin-top:12px;}
+/* 处置场景：视频定格 + 屏幕/热盖两个可点区域 */
+.fpv-sos-scene{position:absolute;inset:0;z-index:17;pointer-events:none;}
+.fpv-sos-status{position:absolute;left:50%;top:14px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  background:rgba(4,10,14,.78);border:1px solid rgba(255,123,114,.4);color:#ffd9d5;
+  font-size:11.5px;letter-spacing:.02em;white-space:nowrap;}
+.fpv-sos-status i{width:7px;height:7px;border-radius:50%;background:#ff7b72;box-shadow:0 0 9px #ff7b72;
+  animation:sosPulse 1.4s ease-in-out infinite;}
+.fpv-sos-zone{position:absolute;transform:translate(-50%,-50%);appearance:none;background:transparent;
+  border:0;padding:0;cursor:pointer;pointer-events:auto;}
+.fpv-sos-zone .ring{position:absolute;inset:0;border-radius:14px;border:2px dashed rgba(255,255,255,.35);
+  transition:.2s;}
+.fpv-sos-zone .tag{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);
+  white-space:nowrap;font-size:11px;padding:3px 8px;border-radius:999px;
+  background:rgba(4,10,14,.82);border:1px solid rgba(255,255,255,.25);color:#e6f1f8;}
+.fpv-sos-zone:hover .ring{border-color:rgba(255,255,255,.7);}
+.fpv-sos-zone.lid{left:51%;top:46%;width:32%;height:12%;}
+.fpv-sos-zone.screen{left:47%;top:70.5%;width:28%;height:17%;}
+.fpv-sos-zone.screen .ring{border-style:solid;border-color:rgba(120,200,255,.85);
+  box-shadow:0 0 0 7px rgba(83,169,255,.12),0 0 30px rgba(83,169,255,.55);}
+.fpv-sos-zone.screen .glow{position:absolute;inset:-12%;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 50%,rgba(120,200,255,.5),rgba(83,169,255,.14) 55%,transparent 72%);
+  animation:sosGlow 2.2s ease-in-out infinite;}
+.fpv-sos-zone.screen .tag{border-color:rgba(83,169,255,.6);color:#dcefff;}
+.fpv-sos-zone.lid.ready .ring{border-style:solid;border-color:var(--cyan);
+  box-shadow:0 0 0 7px rgba(77,224,176,.14),0 0 26px rgba(77,224,176,.5);}
+.fpv-sos-zone.lid.ready .tag{border-color:rgba(77,224,176,.6);color:#d9fff2;}
+.fpv-sos-zone.lid.hot .ring{border-color:rgba(255,123,114,.75);box-shadow:0 0 22px rgba(255,123,114,.4);}
+.fpv-sos-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+  font-size:11.5px;color:#d9e8f2;background:rgba(4,10,14,.72);border-radius:999px;
+  padding:6px 12px;border:1px solid rgba(255,255,255,.16);white-space:nowrap;}
+@keyframes sosPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes sosGlow{0%,100%{opacity:.75}50%{opacity:1}}
+.fpv-sos-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.fpv-sos-steps li{display:grid;grid-template-columns:24px 1fr;gap:9px;align-items:start;
+  padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid transparent;}
+.fpv-sos-steps li .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-size:10.5px;font-weight:700;background:#2a1a1c;color:#ffb3ab;border:1px solid rgba(255,123,114,.35);}
+.fpv-sos-steps li b{display:block;font-size:12.3px;color:#ffe9e6;font-weight:600;line-height:1.4;}
+.fpv-sos-steps li small{display:block;font-size:11.2px;color:#b99b98;line-height:1.5;margin-top:2px;}
+.fpv-sos-steps li.done{background:rgba(77,224,176,.07);border-color:rgba(77,224,176,.25);}
+.fpv-sos-steps li.done .num{background:var(--cyan-dim);border-color:var(--cyan-dim);color:#eafff8;}
+.fpv-sos-steps li.done b{color:#9fe8c8;}
+.fpv-sos-steps li.done small{color:#7fa596;}
+body[data-mode="sos"] #topProgress,
+body[data-mode="sos"] #topStep{display:none;}
+.fpv-sos-steps li b i.hl{font-style:normal;color:#ffb3ab;font-weight:700;}
+.fpv-sos-steps li.done b i.hl{color:#9fe8c8;}
+
+</style>
+<style>.ilc-back{position:fixed;top:12px;left:12px;z-index:95}.fpv-top{padding-top:58px}</style>
+<script src="../../../incidents.js?v=2"></script>
+<style>
+html,body,.fpv-ui-overlay,.fpv-ui-body iframe{background:#f3f7f5}
+.fpv-ui-body iframe{box-shadow:none;min-width:0}
+.fpv-stage{box-shadow:0 18px 44px rgba(32,52,59,.16)}
+.fpv-top,.fpv-ui-head{color:#20343b}
+.fpv-ui-head,.mode-switch{background:white;border-color:#d9e9e4}
+.fpv-brand p,#topStep,.fpv-stage-note,.fpv-ui-title small,.mode-switch button{color:#536c73}
+.mode-switch button:hover,.mode-switch button[aria-selected=true]{background:#e7f6ef;color:#1b6b55;box-shadow:none}
+body[data-mode=task] .mode-switch button[aria-selected=true]{background:#e8f2fd;color:#1f5d7a}
+.fpv-progress i{background:#dbe7e3}
+.fpv-progress i.on{background:#2b7ed0}
+.fpv-top .fpv-btn:not(.primary),.fpv-ui-actions .ghost{background:white;color:#245072;border-color:#cfe0ea}
+@media(min-width:1081px){
+ body[data-mode=task] .fpv-ui-guide{
+   position:relative;z-index:1;
+   transform:translateX(clamp(12px,calc(50vw - 186px - min(460px, 52.5vh - 65px)),58px));
+ }
+}
+</style>
+</head>
+<body data-mode="tutorial" data-page="pcr">
+<a class="ilc-back" id="ilc-back" href="../../../profile.html" data-back-target="profile">← 返回</a>
+<div class="fpv-app">
+  <header class="fpv-top">
+    <div class="fpv-brand">
+      <span class="fpv-chip">FPV</span>
+      <div>
+        <h1>T100 上手</h1>
+        <p>从装管到取管，跟着做一遍</p>
+      </div>
+    </div>
+    <div class="fpv-top-right">
+      <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="场景">
+        <button type="button" data-mode="tutorial" role="tab" aria-selected="true">教程</button>
+        <button type="button" data-mode="task" role="tab" aria-selected="false">任务</button>
+        <button type="button" data-mode="sos" role="tab" aria-selected="false">突发</button>
+      </div>
+      <div class="fpv-progress" id="topProgress"><i></i><i></i><i></i><i></i><i></i></div>
+      <span id="topStep">1 / 5</span>
+      <button id="topRestart" class="fpv-btn ghost">重新开始</button>
+    </div>
+  </header>
+
+  <main class="fpv-main">
+    <section class="fpv-stage-col">
+      <div class="fpv-stage" id="stage">
+        <video id="video" playsinline preload="auto" muted>
+          <source data-url="../data/glasses_videos/rayneo_20261114_1711/walkthrough-v2.mp4" type="video/mp4">
+        </video>
+        <div class="fpv-vignette"></div>
+        <div class="fpv-stage-step"><span id="stageNum">01</span><b id="stageTitle">放入离心管</b></div>
+        <button id="skipAnim" class="fpv-btn fpv-stage-skip" title="跳过当前步骤的视频，进入下一步">跳过视频演示 →</button>
+        <div class="fpv-hint" id="stageHint">点击画面中的关注点继续</div>
+        <svg class="fpv-shape-layer" id="shapeLayer" viewBox="0 0 1440 1920" aria-hidden="true"></svg>
+        <div class="fpv-hotspots" id="hotspots"></div>
+        <div class="fpv-hits" id="hits"></div>
+        <div class="fpv-loading" id="loading">载入中…</div>
+
+        <div class="fpv-task-entry" id="taskEntry" hidden>
+          <button id="taskOpenUI" class="fpv-btn primary">打开 T100 屏幕</button>
+        </div>
+
+        <div class="fpv-brief" id="taskBrief">
+          <div class="fpv-brief-card">
+            <span class="fpv-eyebrow">任务 · 上机扩增</span>
+            <h2>两根管子，一次完整扩增</h2>
+            <p>现在你拿到了两根需要扩增的离心管，要按指定的温度和时间协议，用这台 T100 完成扩增。</p>
+            <p>用教程里学到的方法，在这个模拟器里完成正确的操作。</p>
+            <button id="taskStart" class="fpv-btn primary">开始任务</button>
+          </div>
+        </div>
+
+        <div class="fpv-complete" id="complete">
+          <div class="fpv-complete-card">
+            <span class="fpv-eyebrow">教程完成</span>
+            <h2>这一遍走完了</h2>
+            <p class="fpv-learned-note">您已完成 PCR 仪的基础学习。可以返回学习主页，也可以再看一遍或继续任务练习。</p>
+            <div class="row">
+              <button id="goTask" class="fpv-btn primary">去任务试试</button>
+              <button id="restart2" class="fpv-btn ghost">再看一遍</button>
+              <a class="fpv-btn ghost" href="../../../profile.html">返回学习主页</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="fpv-sos" id="sosBrief">
+          <div class="fpv-sos-card">
+            <span class="fpv-eyebrow fpv-eyebrow-warn">突发 · 实验中途</span>
+            <h2>发现加错样品了</h2>
+            <p>但程序还在运行。</p>
+            <button id="sosStart" class="fpv-btn primary">知道了，开始</button>
+          </div>
+        </div>
+
+        <div class="fpv-sos-scene" id="sosScene" hidden>
+          <div class="fpv-sos-status" id="sosSceneStatus"><i></i>程序运行中 · Sample 94 °C · Lid 105 °C</div>
+          <button class="fpv-sos-zone lid" id="sosLidZone" aria-label="热盖手柄">
+            <span class="ring"></span><span class="tag">热盖手柄</span>
+          </button>
+          <button class="fpv-sos-zone screen" id="sosScreenZone" aria-label="屏幕">
+            <span class="glow"></span><span class="ring"></span><span class="tag">点屏幕</span>
+          </button>
+          <div class="fpv-sos-hint" id="sosSceneHint">点屏幕查看运行状态</div>
+        </div>
+
+        <div class="fpv-report" id="report">
+          <div class="fpv-report-card">
+            <span class="fpv-eyebrow" id="repEyebrow">TASK REPORT</span>
+            <h2 id="repTitle">任务报告</h2>
+            <p class="fpv-rep-sum" id="repSummary"></p>
+            <p class="fpv-learned-note" id="pcrTaskDoneNote" hidden>您已完成 PCR 仪任务练习。可以返回学习主页查看记录，或再次练习。</p>
+            <ul class="fpv-rep-list" id="repList"></ul>
+            <div class="row">
+              <button id="repRetry" class="fpv-btn primary">重做任务</button>
+              <button id="repTutorial" class="fpv-btn ghost">切到教程看步骤</button>
+              <button id="repClose" class="fpv-btn ghost">关闭</button>
+              <a class="fpv-btn ghost" href="../../../profile.html">返回学习主页</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fpv-transport">
+        <button id="playBtn" class="fpv-icon" aria-label="播放/暂停">▶</button>
+        <button id="muteBtn" class="fpv-icon" aria-label="声音">🔇</button>
+        <div class="fpv-track">
+          <div class="fpv-track-fill" id="trackFill"></div>
+          <div class="fpv-track-skip" id="trackSkip"></div>
+        </div>
+        <span class="fpv-time" id="timeText">0:00 / 1:34</span>
+        <button id="restart3" class="fpv-icon" aria-label="重播">↺</button>
+      </div>
+      <div class="fpv-stage-note" id="stageNote">点画面里的高亮处继续；做完可以切到「任务」自己操作。</div>
+    </section>
+
+    <aside class="fpv-hud">
+      <div id="tutorialHud">
+        <section class="fpv-card" id="introCard">
+          <h2>T100 怎么用</h2>
+          <p>T100 用温度循环扩增 DNA：装管 → 合盖 → 设程序 → 降温后取管。</p>
+          <p class="fpv-small">先跟着做一遍；完成后切到「任务」自己操作。</p>
+        </section>
+
+        <section class="fpv-card">
+          <div class="fpv-card-head"><h2>进度</h2><span id="hudProgress">0 / 5</span></div>
+          <ol class="fpv-steps" id="stepList"></ol>
+        </section>
+
+        <section class="fpv-card">
+          <span class="fpv-eyebrow" id="curEyebrow">STEP 1 · 装管</span>
+          <h2 id="curTitle">放入离心管</h2>
+          <p id="curDesc">把 0.2 ml 反应管压进 96 孔模块，管子竖直、管盖扣紧。</p>
+          <div class="fpv-actions">
+            <button id="actionBtn" class="fpv-btn primary">播放本步</button>
+            <button id="flashBtn" class="fpv-btn ghost">闪烁关注点</button>
+          </div>
+        </section>
+
+        <section class="fpv-card" id="skipCard" hidden>
+          <button id="skipUI" class="fpv-btn ghost wide">跳过屏幕，直接开盖</button>
+        </section>
+      </div>
+
+      <div id="sosHud" hidden>
+        <section class="fpv-card">
+          <div class="fpv-card-head"><h2>突发处置</h2><span id="sosState">待开始</span></div>
+          <p class="fpv-sos-objective" id="sosObjective">点画面里的屏幕查看运行状态。</p>
+          <p class="fpv-small">结果按当时的温度和仪器状态判定；提前动盖子会直接出结果。</p>
+        </section>
+        <section class="fpv-card fpv-meta">
+          <div><span>Sample</span><b id="sosSample">94 °C</b></div>
+          <div><span>Lid</span><b>105 °C · 热盖</b></div>
+          <div><span>运行状态</span><b id="sosRunState">运行中</b></div>
+          <button id="sosFinish" class="fpv-btn ghost wide">处理完成，查看报告</button>
+        </section>
+      </div>
+
+      <div id="taskHud" hidden>
+        <section class="fpv-card fpv-task-card">
+          <div class="fpv-card-head"><h2>任务</h2><span id="taskState">进行中</span></div>
+          <p class="fpv-task-goal">把两根样品管装到 T100 上，按任务 protocol 完成扩增，结束后取回样品。</p>
+          <p class="fpv-small">点画面相关区域推进任务。</p>
+        </section>
+
+        <section class="fpv-card">
+          <div class="fpv-card-head"><h2>已记录</h2><span id="taskOps">0 项</span></div>
+          <ul class="fpv-task-log" id="taskLog"></ul>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="fpv-ui-overlay" id="uiOverlay">
+  <div class="fpv-ui-head">
+    <div class="fpv-ui-title">
+      <span class="fpv-chip small">UI</span>
+      <div>
+        <b>T100 屏幕操作</b>
+        <small id="uiState">按步骤完成 New Protocol → Run → 等 4 °C → Done</small>
+        <small class="ui-target" id="uiTarget">目标：第 1 行 94 °C 2:00 · 第 5 行 35 X · 第 6 行 4 °C ∞</small>
+      </div>
+    </div>
+    <div class="fpv-ui-actions">
+      <button id="sosBackUI" class="fpv-btn ghost" hidden>← 返回处置</button>
+      <button id="uiGuideBtn" class="fpv-btn ghost">指引：开</button>
+      <button id="uiContinue" class="fpv-btn primary">继续 →</button>
+      <button id="uiClose" class="fpv-icon" aria-label="关闭">×</button>
+    </div>
+  </div>
+  <div class="fpv-ui-body">
+    <aside class="fpv-ui-guide" id="uiGuide">
+      <div class="fpv-g-head"><b id="guideTitle">屏幕操作指引</b><span id="guideTag">STEP 3 · 教程</span></div>
+      <div class="fpv-g-body" id="guideBody"></div>
+    </aside>
+    <iframe id="uiFrame" title="T100 屏幕模拟器"></iframe>
+  </div>
+</div>
+
+<style>
+.fpv-guide-steps{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:5px;}
+.fpv-guide-steps li{position:relative;padding:6px 8px 6px 26px;border-radius:7px;
+  background:rgba(255,255,255,.03);border:1px solid transparent;font-size:12.2px;color:#c6d9e7;line-height:1.45;}
+.fpv-guide-steps li::before{content:'';position:absolute;left:8px;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;border:1.5px solid #4a6379;}
+.fpv-guide-steps li.done{color:#8fb3a6;background:rgba(77,224,176,.07);border-color:rgba(77,224,176,.22);}
+.fpv-guide-steps li.done::before{content:'✓';border:0;color:#4de0b0;font-size:12px;width:auto;height:auto;left:7px;}
+.fpv-guide-steps li b{color:#dceaf4;}
+.fpv-guide-steps li.active{border-color:rgba(255,207,77,.42);background:rgba(255,207,77,.09);color:#f2e8d2;}
+.fpv-guide-steps li.active::before{border-color:#ffcf4d;background:#ffcf4d;}
+.fpv-proto-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 7px;}
+.fpv-proto-head b{font-size:12.5px;color:#e8f4fb;}
+.fpv-proto-head span{font-size:10px;color:#7d95a7;white-space:nowrap;}
+.fpv-proto{width:100%;border-collapse:collapse;font-size:11.8px;margin-bottom:8px;}
+.fpv-proto th{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6c8496;
+  text-align:left;font-weight:600;padding:3px 4px;border-bottom:1px solid #22384a;}
+.fpv-proto td{padding:5px 4px;border-bottom:1px solid #16242f;color:#cfe0ec;font-variant-numeric:tabular-nums;}
+.fpv-proto td:first-child{color:#6c8496;width:18px;}
+.fpv-proto td b{color:#dceaf4;font-weight:600;}
+.fpv-proto tr.ref td{background:rgba(255,207,77,.10);}
+.fpv-proto td.ref-cell{box-shadow:inset 0 0 0 1px rgba(255,207,77,.7);border-radius:4px;}
+.fpv-proto.confirm{outline:2px solid rgba(255,207,77,.65);outline-offset:4px;border-radius:4px;
+  animation:protoGlow 1.5s ease-in-out infinite;}
+.fpv-proto tr.ghost td{color:#5f7484;}
+.fpv-proto tr.ghost td b{color:#5f7484;}
+@keyframes protoGlow{0%,100%{outline-color:rgba(255,207,77,.45);}50%{outline-color:rgba(255,207,77,.95);}}
+/* 与离心机侧栏共用浅色视觉，保留仪器画面原色 */
+.fpv-card,.fpv-ui-guide{
+  --dim:#465f68;--dim2:#586f78;--line-soft:#deebe6;--cyan:#16765b;
+  background:#fff;border-color:#d9e9e4;color:#20343b;box-shadow:0 2px 10px rgba(32,52,59,.05)
+}
+.fpv-card h2,.fpv-g-head b,.fpv-card .fpv-eyebrow{color:#286956}
+.fpv-card h2#curTitle,.fpv-steps li b,.fpv-proto-head b,.fpv-proto td b,.fpv-meta b{color:#20343b}
+.fpv-steps li .num{background:#f4f8f7;border-color:#d1e1dc;color:#506761}
+.fpv-steps li.active{background:#e7f6ef;border-color:#a6d6c4}
+.fpv-steps li.active .num,.fpv-card .fpv-btn.primary{background:#19795e;color:white;border-color:#19795e}
+.fpv-steps li.active b,.fpv-steps li.done b,.fpv-g-table td b{color:#19664f}
+.fpv-steps li.done .num{background:#e1f2ea;border-color:#bfdfd1;color:#19664f}
+.fpv-card .fpv-btn.ghost{background:#fff;border-color:#bed9cf;color:#236751}
+.fpv-card .fpv-btn.ghost:hover{background:#edf8f3}
+.fpv-card .fpv-btn.primary:hover{background:#125e48}
+.fpv-task-log li,.fpv-g-head{background:#f4faf7;color:#395461}
+.fpv-task-log li.bad{background:#fff0ed;color:#a6372f}
+.fpv-task-log li .t,.fpv-g-head span,.fpv-proto-head span,.fpv-proto td:first-child,.fpv-proto th,.fpv-g-table th{color:#546e77}
+.fpv-g-body p,.fpv-g-body ul,.fpv-g-body ol,.fpv-proto td,.fpv-g-table td{color:#344e59}
+.fpv-proto td,.fpv-proto th,.fpv-g-table td{border-color:#dfeae6}
+.fpv-proto tr.ref td,.fpv-g-note{background:#fff5d8;color:#74500e}
+.fpv-proto td.ref-cell{background:#ffedb8;box-shadow:inset 0 0 0 2px #b17a0a}
+.fpv-g-table tr.goto td{color:#825611}
+/* 整体字号再放大一档 */
+body{font-size:15px;}
+.fpv-brand h1{font-size:21px;}
+.fpv-brand p{font-size:13px;}
+.fpv-btn{font-size:13.2px;}
+.fpv-stage-step b{font-size:13px;}
+.fpv-hint{font-size:13px;}
+.fpv-stage-note{font-size:12px;}
+.fpv-lbl{font-size:12.5px;}
+.fpv-lbl .fpv-know{font-size:11.8px;}
+.fpv-card h2{font-size:13px;}
+.fpv-card h2#curTitle{font-size:20px;}
+.fpv-card p{font-size:13.4px;}
+.fpv-small{font-size:12.4px;}
+.fpv-steps li b{font-size:13.4px;}
+.fpv-task-goal{font-size:13.6px;}
+.fpv-task-log li{font-size:12.3px;}
+.fpv-proto{font-size:12.8px;}
+.fpv-proto th{font-size:10.5px;}
+.fpv-proto-head b{font-size:13.5px;}
+.fpv-proto-head span{font-size:11px;}
+.fpv-ui-title b{font-size:16px;}
+.fpv-ui-title small{font-size:12px;}
+.fpv-ui-title small.ui-target{font-size:11.5px;}
+.fpv-meta div{font-size:12.3px;}
+/* 报告字号再放大 */
+.fpv-report-card{width:min(540px,100%);padding:20px 20px 18px;}
+.fpv-report-card h2{font-size:24px;}
+.fpv-report-card .fpv-eyebrow{font-size:11.8px;}
+.fpv-rep-sum{font-size:15px;line-height:1.65;}
+.fpv-rep-list{gap:8px;}
+.fpv-rep-list li{grid-template-columns:20px 1fr;padding:10px 12px;}
+.fpv-rep-list li .ic{font-size:14px;}
+.fpv-rep-list li b{font-size:14.6px;}
+.fpv-rep-list li small{font-size:13.4px;margin-top:3px;}
+.fpv-report-card .foot{font-size:13px;}
+.fpv-stage:has(.fpv-report.show,.fpv-complete.show,.fpv-brief.show){border-color:#d9e9e4}
+.fpv-report,.fpv-complete,.fpv-brief{background:#f3f7f5}
+:is(.fpv-report-card,.fpv-complete-card,.fpv-brief-card){
+  --cyan:#16765b;--warn:#915800;--red:#b0342e;
+  background:white;color:#20343b;border-color:#d9e9e4;
+  box-shadow:0 2px 10px rgba(32,52,59,.06);scrollbar-color:#a6c8bd #f4faf7;
+}
+:is(.fpv-report-card,.fpv-complete-card,.fpv-brief-card) .fpv-eyebrow{color:#286956}
+.fpv-rep-sum,.fpv-rep-list li small{color:#465f68}
+.fpv-rep-list li b{color:#20343b}
+.fpv-rep-list li small em{color:#824800}
+:is(.fpv-report-card,.fpv-complete-card) .fpv-learned-note{background:#e7f6ef;color:#19664f;border-color:#a6d6c4}
+.fpv-rep-list li.ok{background:#f4faf7;border-color:#cfe8dd}
+.fpv-rep-list li.warn{background:#fff8e6;border-color:#efd69d}
+.fpv-rep-list li.bad{background:#fff3f1;border-color:#f2c8c4}
+:is(.fpv-report-card,.fpv-complete-card) .row{display:flex;flex-wrap:wrap;gap:8px}
+:is(.fpv-report-card,.fpv-complete-card,.fpv-brief-card) .fpv-btn.primary{background:#19795e;color:white;border-color:#19795e}
+:is(.fpv-report-card,.fpv-complete-card,.fpv-brief-card) .fpv-btn.primary:hover{background:#125e48}
+:is(.fpv-report-card,.fpv-complete-card) .fpv-btn.ghost{color:#236751;background:white;border-color:#bed9cf}
+:is(.fpv-report-card,.fpv-complete-card) .fpv-btn.ghost:hover{background:#edf8f3}
+
+.fpv-report-card .fpv-btn{font-size:14.2px;padding:9px 16px;}
+.fpv-eyebrow{font-size:10.8px;}
+.fpv-card-head span{font-size:12px;}
+</style>
+
+<script>
+'use strict';
+
+/* -------------------------------------------------------------------------
+   T100 first-person walkthrough — 教程 / 任务 双场景
+   Video: walkthrough-v2.mp4 (18.08 s, 960×1280)
+   教程：冻结帧 + 关注点 + 屏幕内光标指引
+   任务：不给关注点，只有点中正确区域才推进；结束后统一出报告
+   ------------------------------------------------------------------------ */
+
+// The screen simulation replaces original footage from 13 to 89 seconds.
+const VIDEO_TOTAL = 18.08;
+const SW = 1440, SH = 1920;
+const SIM_URL = 't100_video_simulator.html?embed=1&events=1&theme=2';
+
+const TARGET = {
+  volume: 50,
+  lid: 105,
+  steps: [
+    {type: 'temp', temp: 94, time: 120},
+    {type: 'temp', temp: 94, time: 20},
+    {type: 'temp', temp: 60, time: 20},
+    {type: 'temp', temp: 68, time: 15},
+    {type: 'goto', target: 2, x: 35},
+    {type: 'temp', temp: 4, time: Infinity}
+  ]
+};
+
+const SEGMENTS = [
+  {
+    id: 'load', title: '放入离心管', short: '0.2 ml 管压入孔位', eyebrow: 'STEP 1 · 装管',
+    pause: 0, playTo: 7.2,
+    hotspot: {x: 760, y: 1295, label: '96 孔模块', kind: 'tube'},
+    shape: {box: [516, 1215, 368, 199],
+      d: 'M 540 1215 H 860 Q 884 1215 884 1239 V 1390 Q 884 1414 860 1414 H 540 Q 516 1414 516 1390 V 1239 Q 516 1215 540 1215 Z'},
+    know: 'PCR 仪负责精确控温；0.2 ml 管是样品载体，装的是模板、引物、酶和 dNTP 的混合液。',
+    focus: '样品孔位（96 孔模块）', clip: '0:00–0:07',
+    desc: '掀开热盖，把 0.2 ml 反应管压进 96 孔模块，管子竖直、管盖扣紧。',
+    note: '压到底就行，别斜着插；管盖没扣紧，加热时容易弹开。',
+    hint: '点一下 96 孔模块，开始装管'
+  },
+  {
+    id: 'close', title: '合上盖子', short: '压下热盖手柄', eyebrow: 'STEP 2 · 合盖',
+    pause: 7.2, playTo: 10.9,
+    hotspot: {x: 735, y: 900, label: '绿色加热盖', kind: 'lid'},
+    shape: {box: [358, 812, 566, 452],
+      d: 'M 408 812 L 888 812 Q 906 812 908 832 L 922 1236 Q 924 1264 896 1264 L 386 1264 Q 358 1264 360 1236 L 376 832 Q 378 812 408 812 Z'},
+    know: '热盖压住管盖并加热（常用 100–105 °C），减少蒸发，也避免液体冷凝到管盖上。',
+    focus: '加热盖（绿色内面）', clip: '0:07–0:10.9',
+    desc: '把热盖手柄压到底，让绿色加热盖贴住管盖。',
+    note: '盖没压紧，管内液体容易冷凝，体积也会变。',
+    hint: '点热盖手柄，把盖子合上'
+  },
+  {
+    id: 'screen', title: '操作屏幕', short: 'New Protocol → Run', eyebrow: 'STEP 3 · 上机',
+    pause: 11.5, playTo: null,
+    hotspot: {x: 680, y: 1350, label: '触摸屏', kind: 'screen'},
+    shape: {box: [485, 1110, 345, 240],
+      d: 'M 515 1110 H 800 Q 830 1110 830 1140 V 1320 Q 830 1350 800 1350 H 515 Q 485 1350 485 1320 V 1140 Q 485 1110 515 1110 Z'},
+    know: '程序决定每一步的温度、保温时间和循环次数；先新建一条 PCR 程序（New Protocol）。',
+    focus: '触摸屏（Home / New Protocol）', clip: '0:11–0:12 → 模拟器',
+    desc: '在屏幕上新建程序：第 1 行改成 94 °C / 2:00，第 6 行改成 4 °C / ∞，然后 Run。',
+    note: '改的时候参考左侧 protocol；中间几行保持默认，不用逐格抄。',
+    hint: '点触摸屏，进入屏幕操作'
+  },
+  {
+    id: 'open', title: '开盖', short: '等结束降温后开盖', eyebrow: 'STEP 4 · 开盖',
+    pause: 13.3, playTo: 14.3,
+    hotspot: {x: 570, y: 1180, label: '热盖前缘', kind: 'lid'},
+    shape: {box: [352, 838, 582, 440],
+      d: 'M 404 838 L 906 852 Q 924 854 926 874 L 934 1250 Q 936 1278 908 1278 L 378 1268 Q 350 1268 352 1240 L 372 862 Q 374 840 404 838 Z'},
+    know: '程序结束或手动暂停、模块冷却后再开盖；热盖一直很烫，只碰手柄。',
+    focus: '热盖前缘 / 绿色密封边', clip: '1:29–1:30',
+    desc: '等程序结束（或手动暂停）、模块冷却后，再掀开热盖取产物。',
+    note: '确认 Sample 已降到 4 °C 再动手；热盖内侧不要碰。',
+    hint: '点热盖手柄，打开盖子'
+  },
+  {
+    id: 'remove', title: '取出离心管', short: '取出并处理', eyebrow: 'STEP 5 · 取管',
+    pause: 14.3, playTo: VIDEO_TOTAL,
+    hotspot: {x: 640, y: 1350, label: '模块里的反应管', kind: 'tube'},
+    shape: {box: [514, 1175, 352, 215],
+      d: 'M 540 1175 H 840 Q 866 1175 866 1201 V 1364 Q 866 1390 840 1390 H 540 Q 514 1390 514 1364 V 1201 Q 514 1175 540 1175 Z'},
+    know: '取出的反应管留作下一步检测或保存。',
+    focus: '样品孔位 / 反应管', clip: '1:30–1:31',
+    desc: '取出反应管，盖好管盖，供下一步操作使用。',
+    note: '盖好管盖，放好备用。',
+    hint: '点模块里的反应管，取出收尾'
+  }
+];
+
+const UI_STEP = 2;
+const OPEN_STEP = 3;
+const LAST_STEP = SEGMENTS.length - 1;
+
+/* ---------- dom ---------- */
+const $ = s => document.querySelector(s);
+const video = $('#video');
+const hotspots = $('#hotspots');
+const shapeLayer = $('#shapeLayer');
+const hits = $('#hits');
+const loading = $('#loading');
+// Public hosting can return HTTP 200 for Range requests. A blob supports reliable seeking.
+const clipURL = video.querySelector('source').dataset.url;
+if (location.protocol === 'file:') {
+  video.src = clipURL;
+} else {
+  fetch(clipURL).then(response => {
+    if (!response.ok) throw new Error('Video unavailable');
+    return response.blob();
+  }).then(blob => {
+    video.src = URL.createObjectURL(blob);
+  }).catch(() => { video.src = clipURL; });
+}
+const stageNum = $('#stageNum');
+const stageTitle = $('#stageTitle');
+const stageHint = $('#stageHint');
+const completeBox = $('#complete');
+const stepList = $('#stepList');
+const topProgress = $('#topProgress');
+const topStep = $('#topStep');
+const hudProgress = $('#hudProgress');
+const curEyebrow = $('#curEyebrow');
+const curTitle = $('#curTitle');
+const curDesc = $('#curDesc');
+const introCard = $('#introCard');
+const skipCard = $('#skipCard');
+const actionBtn = $('#actionBtn');
+const flashBtn = $('#flashBtn');
+const playBtn = $('#playBtn');
+const muteBtn = $('#muteBtn');
+const trackFill = $('#trackFill');
+const timeText = $('#timeText');
+const skipUI = $('#skipUI');
+const uiOverlay = $('#uiOverlay');
+const uiFrame = $('#uiFrame');
+const uiState = $('#uiState');
+const uiContinue = $('#uiContinue');
+const uiGuide = $('#uiGuide');
+const uiGuideBtn = $('#uiGuideBtn');
+const uiTarget = $('#uiTarget');
+const tutorialHud = $('#tutorialHud');
+const taskHud = $('#taskHud');
+const taskEntry = $('#taskEntry');
+const taskBrief = $('#taskBrief');
+const taskLogEl = $('#taskLog');
+const taskOpsEl = $('#taskOps');
+const taskStateEl = $('#taskState');
+const reportBox = $('#report');
+const repList = $('#repList');
+const repSummary = $('#repSummary');
+const repTitle = $('#repTitle');
+const repEyebrow = $('#repEyebrow');
+const sosBrief = $('#sosBrief');
+const sosScene = $('#sosScene');
+const sosSceneStatus = $('#sosSceneStatus');
+const sosSceneHint = $('#sosSceneHint');
+const sosScreenZone = $('#sosScreenZone');
+const sosLidZone = $('#sosLidZone');
+const sosObjective = $('#sosObjective');
+const sosSample = $('#sosSample');
+const sosRunState = $('#sosRunState');
+const sosStateEl = $('#sosState');
+const sosHud = $('#sosHud');
+const sosBackUI = $('#sosBackUI');
+
+/* ---------- state ---------- */
+let mode = 'tutorial';
+let current = 0;
+let playing = false;
+let awaiting = true;
+let completed = false;
+let uiOpen = false;
+let simLoaded = false;
+let frameReady = false;
+let flashTimer = null;
+let pendingSeek = null;
+let pendingPlay = null;
+let seeking = false;
+let guideOn = true;
+
+const sos = {started: false, emergencySent: false, runSeen: false,
+  canceled: false, cooled: false, done: false, ack: false, opened: false,
+  reported: false, doneTemp: null, cancelTemp: null, openTemp: null, lastBlock: 94};
+
+const task = {
+  sim: null,
+  openedUI: false,
+  started: false,
+  canceled: false,
+  runStarted: false,
+  checkedRun: false,
+  seen: {load: false, close: false, open: false, remove: false},
+  misses: 0,
+  missTotal: 0,
+  log: [],
+  reported: false,
+  t0: 0
+};
+
+/* ---------- helpers ---------- */
+function pad2(n) { return String(n).padStart(2, '0'); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+}
+function fmt(s) {
+  s = Math.max(0, Number(s) || 0);
+  return `${Math.floor(s / 60)}:${pad2(Math.floor(s % 60))}`;
+}
+function fmtTime(v) {
+  if (v === Infinity || v === 'inf') return '∞';
+  const n = Math.round(Number(v) || 0);
+  return `${Math.floor(n / 60)}:${pad2(n % 60)}`;
+}
+function pctX(x) { return (x / SW * 100).toFixed(3); }
+function pctY(y) { return (y / SH * 100).toFixed(3); }
+/* ---------- 参数表（两种场景共用） ---------- */
+function targetRowsHtml() {
+  return TARGET.steps.map((s, i) => `<tr class="${s.type === 'goto' ? 'goto' : ''}">
+    <td>${i + 1}</td>
+    <td>${s.type === 'goto' ? 'GOTO' : `<b>${s.temp} °C</b>`}</td>
+    <td>${s.type === 'goto' ? `Step ${s.target} / <b>${s.x} X</b>` : `<b>${fmtTime(s.time)}</b>`}</td>
+  </tr>`).join('');
+}
+const PARAM_TABLE = `
+  <table class="fpv-g-table">
+    <tr><th>#</th><th>温度</th><th>时间 / 循环</th></tr>
+    ${targetRowsHtml()}
+  </table>
+  <p>Volume <b>50 µl</b>、Lid <b>105 °C</b>。</p>`;
+
+const GUIDE_TUTORIAL = `
+  <div class="fpv-proto-head"><b>教程 protocol</b><span>Volume 50 µl · Lid 105 °C</span></div>
+  <table class="fpv-proto" id="guideSteps">
+    <tr><th>#</th><th>温度</th><th>时间 / 循环</th></tr>
+    <tr data-row="1"><td>1</td><td data-k="temp1"><b>94 °C</b></td><td data-k="time1"><b>2:00</b></td></tr>
+    <tr data-row="2"><td>2</td><td>95 °C</td><td>0:30</td></tr>
+    <tr data-row="3"><td>3</td><td>55 °C</td><td>0:30</td></tr>
+    <tr data-row="4"><td>4</td><td>72 °C</td><td>1:00</td></tr>
+    <tr data-row="5"><td>5</td><td>GOTO</td><td data-k="goto5"><b>Step 2 / 35 X</b></td></tr>
+    <tr data-row="6"><td>6</td><td data-k="temp6"><b>4 °C</b></td><td data-k="inf6"><b>∞</b></td></tr>
+    <tr class="ghost" data-row="7"><td>7</td><td>12 °C</td><td>∞</td></tr>
+  </table>
+  <p class="fpv-muted">改第 1、5、6 行，其余保持默认。第 6 行设成 ∞ 后，第 7 行不会执行，忽略即可。</p>`;
+
+const GUIDE_TASK = `
+  <div class="fpv-proto-head"><b>任务 protocol</b><span>Volume 50 µl · Lid 105 °C</span></div>
+  ${PARAM_TABLE}
+  <p class="fpv-muted">按这张表把程序填进去；Run 后等 Sample 到 4 °C，再回画面取管。</p>`;
+
+/* ---------- tutorial rendering ---------- */
+function renderSteps() {
+  stepList.innerHTML = SEGMENTS.map((s, i) => {
+    const done = completed || i < current;
+    const active = !completed && i === current;
+    return `<li class="${done ? 'done' : ''} ${active ? 'active' : ''}">
+      <span class="num">${done ? '✓' : pad2(i + 1)}</span>
+      <div><b>${esc(s.title)}</b></div>
+    </li>`;
+  }).join('');
+
+  topProgress.querySelectorAll('i').forEach((el, i) => {
+    el.classList.toggle('done', completed || i < current);
+    el.classList.toggle('on', !completed && i === current);
+  });
+  topStep.textContent = `${completed ? SEGMENTS.length : current + 1} / ${SEGMENTS.length}`;
+  hudProgress.textContent = `${completed ? SEGMENTS.length : current} / ${SEGMENTS.length}`;
+}
+
+function renderHotspot(seg) {
+  hits.innerHTML = '';
+  if (!seg || !seg.hotspot) {
+    hotspots.innerHTML = ''; shapeLayer.innerHTML = ''; hotspots.style.display = 'none';
+    shapeLayer.innerHTML = '';
+    return;
+  }
+  const s = seg.shape;
+  const box = s ? s.box : [seg.hotspot.x - 66, seg.hotspot.y - 66, 132, 132];
+  const cx = ((box[0] + box[2] / 2) / SW * 100).toFixed(3);
+  const cy = ((box[1] + box[3] / 2) / SH * 100).toFixed(3);
+  const w = (box[2] / SW * 100).toFixed(3);
+  const h = (box[3] / SH * 100).toFixed(3);
+  const low = (box[1] + box[3] / 2) / SH > 0.5;
+  const isScreen = seg.hotspot.kind === 'screen';
+  shapeLayer.innerHTML = s
+    ? `<path class="fpv-shape ${isScreen ? 'screen' : ''}" d="${s.d}" vector-effect="non-scaling-stroke"></path>`
+    : '';
+  hotspots.innerHTML = `<button class="fpv-hotspot ${isScreen ? 'screen' : ''} ${low ? 'low' : ''}"
+    style="left:${cx}%;top:${cy}%;width:${w}%;height:${h}%" data-act="hotspot"
+    aria-label="${esc(seg.hotspot.label)}">
+    <span class="fpv-lbl">${seg.know ? `<span class="fpv-know">${esc(seg.know)}</span>` : ''}<b>●</b> ${esc(seg.hotspot.label)}</span>
+  </button>`;
+  hotspots.style.display = 'block';
+}
+
+function applyStepCopy(i) {
+  const seg = SEGMENTS[i];
+  stageNum.textContent = pad2(i + 1);
+  stageTitle.textContent = seg.title;
+  stageHint.textContent = seg.hint;
+  curEyebrow.textContent = seg.eyebrow;
+  curTitle.textContent = seg.title;
+  curDesc.textContent = seg.desc;
+  actionBtn.textContent = i === UI_STEP ? '进入屏幕操作' : (i === LAST_STEP ? '取出并完成' : '播放本步');
+  skipUI.disabled = i !== UI_STEP;
+  skipCard.hidden = i !== UI_STEP;
+  introCard.hidden = i !== 0;
+}
+
+function showStep(i) {
+  if (mode !== 'tutorial') return;
+  if (i >= SEGMENTS.length) { finish(); return; }
+  current = i;
+  completed = false;
+  awaiting = true;
+  playing = false;
+  video.pause();
+  pendingPlay = null;
+  const seg = SEGMENTS[i];
+  if (video.readyState >= 1) { video.currentTime = seg.pause; pendingSeek = null; }
+  else pendingSeek = seg.pause;
+  applyStepCopy(i);
+  completeBox.classList.remove('show');
+  renderHotspot(seg);
+  renderSteps();
+  updateTime();
+  playBtn.textContent = '▶';
+  $('#skipAnim').disabled = (i === UI_STEP);
+}
+
+/* ---------- playback (tutorial) ---------- */
+function playSegment() {
+  if (completed || uiOpen) return;
+  if (mode !== 'tutorial') return;
+  if (current === UI_STEP) { openUI(); return; }
+  const seg = SEGMENTS[current];
+  awaiting = false;
+  playing = false;
+  hotspots.style.display = 'none';
+  shapeLayer.innerHTML = '';
+  stageHint.textContent = '正在定位本步视频…';
+  playVideoAt(seg.pause);
+}
+
+function playVideoAt(time) {
+  pendingPlay = {time, step: current, mode};
+  pendingSeek = time;
+  if (video.readyState >= 1) seekPendingVideo();
+}
+
+function seekPendingVideo() {
+  if (pendingSeek == null || video.readyState < 1) return;
+  const time = pendingSeek;
+  pendingSeek = null;
+  if (Math.abs(video.currentTime - time) > 0.12) video.currentTime = time;
+  else resumePendingVideo();
+}
+
+function resumePendingVideo() {
+  if (!pendingPlay || pendingPlay.step !== current || pendingPlay.mode !== mode) return;
+  if (Math.abs(video.currentTime - pendingPlay.time) > 0.2) return;
+  pendingPlay = null;
+  const p = video.play();
+  if (p && p.catch) p.catch(() => {
+    playing = false;
+    awaiting = true;
+    if (mode === 'tutorial') showStep(current);
+    else renderHits(SEGMENTS[current]);
+  });
+}
+
+function pauseVideo() {
+  video.pause();
+  playing = false;
+  playBtn.textContent = '▶';
+  if (!awaiting) stageHint.textContent = '已暂停 · 点播放继续';
+}
+
+function togglePlay() {
+  if (completed || uiOpen) return;
+  if (mode === 'task') {
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+    return;
+  }
+  if (playing) { pauseVideo(); return; }
+  if (awaiting) { playSegment(); return; }
+  const p = video.play();
+  if (p && p.catch) p.catch(() => {});
+  playing = true;
+  playBtn.textContent = '❚❚';
+}
+
+function finishSegment() {
+  pendingPlay = null;
+  const seg = SEGMENTS[current];
+  playing = false;
+  awaiting = true;
+  video.pause();
+  if (seg.playTo != null) {
+    try { video.currentTime = seg.playTo; } catch (e) {}
+  }
+  playBtn.textContent = '▶';
+  if (current < LAST_STEP) showStep(current + 1);
+  else finish();
+}
+
+function finish() {
+  if (completed) return;
+  completed = true;
+  playing = false;
+  awaiting = false;
+  video.pause();
+  hotspots.style.display = 'none';
+  hits.innerHTML = '';
+  completeBox.classList.add('show');
+  if (mode === 'tutorial') window.ilcLearningComplete?.();
+  stageHint.textContent = '流程完成';
+  renderSteps();
+  updateTime();
+}
+
+function updateTime() {
+  const t = video.currentTime || 0;
+  timeText.textContent = `${fmt(t)} / ${fmt(VIDEO_TOTAL)}`;
+  trackFill.style.width = `${Math.min(100, t / VIDEO_TOTAL * 100)}%`;
+}
+
+/* ---------- UI overlay ---------- */
+function simMsg(obj) {
+  try {
+    if (uiFrame.contentWindow) uiFrame.contentWindow.postMessage(Object.assign({source: 't100-host'}, obj), '*');
+  } catch (e) { /* ignore */ }
+}
+function guideMsg(on) { simMsg({event: 'guide', on}); }
+/* 运行加速：教学演示只跑 8 个循环，约 7 秒到达 4 °C */
+function pushSpeed() {
+  if (mode === 'sos') return;
+  simMsg({event: 'speed', value: 420});
+}
+
+function openUI() {
+  if (completed) return;
+  if (mode === 'tutorial' && current !== UI_STEP) showStep(UI_STEP);
+  video.pause();
+  playing = false;
+  awaiting = true;
+  uiOpen = true;
+  uiOverlay.classList.add('show');
+  hotspots.style.display = 'none';
+  hits.innerHTML = '';
+  uiState.textContent = '按步骤完成 New Protocol → Run → 等 4 °C → Done';
+  uiContinue.classList.remove('ready');
+  const tutorial = mode === 'tutorial';
+  const isSos = mode === 'sos';
+  uiGuide.hidden = isSos;
+  uiGuideBtn.hidden = !tutorial;
+  uiTarget.hidden = !tutorial;
+  document.getElementById('guideTitle').textContent = tutorial ? '屏幕操作指引' : '任务 protocol';
+  document.getElementById('guideTag').textContent = tutorial ? 'STEP 3 · 教程' : 'STEP 3 · 任务';
+  uiGuide.querySelector('#guideBody').innerHTML = tutorial ? GUIDE_TUTORIAL : GUIDE_TASK;
+  if (tutorial) uiGuideBtn.textContent = guideOn ? '指引：开' : '指引：关';
+  if (isSos) {
+    sos.opened = true;
+    uiContinue.hidden = true;
+    sosBackUI.hidden = false;
+    uiState.textContent = '紧急：先在 Status 里 Cancel，再等模块降到室温';
+    renderSos();
+  } else {
+    uiContinue.hidden = false;
+    sosBackUI.hidden = true;
+  }
+  const firstLoad = !simLoaded;
+  if (firstLoad) { simLoaded = true; uiFrame.src = SIM_URL; }
+  // 之前已经载入过：直接开始；否则等 iframe 的 load 事件
+  if (isSos && !sos.runSeen && !sos.emergencySent && frameReady) {
+    sos.emergencySent = true;
+    simMsg({event: 'emergency'});
+  }
+  setTimeout(() => {
+    pushSpeed();
+    guideMsg(tutorial ? guideOn : false);
+  }, 400);
+  if (mode === 'task') {
+    task.openedUI = true;
+    taskLog('打开 T100 屏幕模拟器');
+  }
+  setTimeout(() => {
+    try { uiFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
+  }, 80);
+}
+
+function closeUI() {
+  if (!uiOpen) return;
+  uiOpen = false;
+  uiOverlay.classList.remove('show');
+  guideMsg(false);
+  if (mode === 'sos') { renderSos(); return; }
+  if (mode === 'task') {
+    taskLog('返回操作');
+    taskStep(OPEN_STEP);
+    return;
+  }
+  showStep(OPEN_STEP);
+}
+
+function reloadSim() {
+  frameReady = false;
+  try { uiFrame.src = `${SIM_URL}&reset=${Date.now()}`; simLoaded = true; } catch (e) {}
+}
+
+/* ---------- restart ---------- */
+function restart() {
+  uiOpen = false;
+  completed = false;
+  uiOverlay.classList.remove('show');
+  completeBox.classList.remove('show');
+  reportBox.classList.remove('show');
+  video.pause();
+  playing = false;
+  awaiting = true;
+  try { video.currentTime = 0; } catch (e) {}
+  reloadSim();
+  if (mode === 'task') { resetTask(); taskBrief.classList.add('show'); }
+  else if (mode === 'sos') { resetSos(); try { video.currentTime = 11.0; } catch (e) {} }
+  else showStep(0);
+}
+
+function flashHotspot() {
+  const hs = hotspots.querySelector('.fpv-hotspot');
+  if (!hs) return;
+  const sh = shapeLayer.querySelector('.fpv-shape');
+  hs.classList.remove('flash');
+  if (sh) sh.classList.remove('flash');
+  void hs.offsetWidth;
+  hs.classList.add('flash');
+  if (sh) sh.classList.add('flash');
+  if (flashTimer) clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { hs.classList.remove('flash'); if (sh) sh.classList.remove('flash'); }, 1900);
+}
+
+/* =========================================================================
+   任务模式：不给关注点，点中正确区域才推进
+   ========================================================================= */
+function resetTask() {
+  screenStage=-1; incidents.reset(true);
+  task.t0 = performance.now();
+  task.sim = null;
+  task.openedUI = false;
+  task.started = false;
+  task.canceled = false;
+  task.runStarted = false;
+  task.checkedRun = false;
+  task.seen = {load: false, close: false, open: false, remove: false};
+  task.misses = 0;
+  task.missTotal = 0;
+  task.lastRunSnap = null;
+  task.log = [];
+  task.reported = false;
+  reportBox.classList.remove('show');
+  taskStateEl.textContent = '进行中';
+  taskOpsEl.textContent = '0 项';
+  renderTaskLog();
+  completeBox.classList.remove('show');
+  hotspots.innerHTML = ''; shapeLayer.innerHTML = '';
+  hotspots.style.display = 'none';
+  taskEntry.hidden = true;
+  stageNum.textContent = 'T';
+  stageTitle.textContent = '你的任务';
+  stageHint.textContent = '点画面相关区域推进任务';
+  video.pause();
+  try { video.currentTime = 0; } catch (e) {}
+  playBtn.textContent = '▶';
+  updateTime();
+  taskStep(0);
+}
+
+function taskStep(i) {
+  current = i;
+  completed = false;
+  awaiting = true;
+  playing = false;
+  task.misses = 0;
+  video.pause();
+  pendingPlay = null;
+  const seg = SEGMENTS[i];
+  if (video.readyState >= 1) video.currentTime = seg.pause;
+  else pendingSeek = seg.pause;
+  hotspots.innerHTML = ''; shapeLayer.innerHTML = '';
+  hotspots.style.display = 'none';
+  taskEntry.hidden = true;
+  if (i === OPEN_STEP) {
+    const src = (task.sim && task.sim.run) ? task.sim : task.lastRunSnap;
+    task.openSnap = src ? JSON.parse(JSON.stringify(src)) : null;
+  }
+  stageHint.textContent = '点画面相关区域推进任务';
+  renderHits(seg);
+  updateTime();
+  playBtn.textContent = '▶';
+}
+
+function renderHits(seg) {
+  if (!seg || !seg.hotspot) { hits.innerHTML = ''; return; }
+  const box = seg.shape ? seg.shape.box : [seg.hotspot.x - 120, seg.hotspot.y - 120, 240, 240];
+  const w = box[2] / SW * 100, h = box[3] / SH * 100;
+  const cx = (box[0] + box[2] / 2) / SW * 100;
+  const cy = (box[1] + box[3] / 2) / SH * 100;
+  hits.innerHTML = `<button class="fpv-hit" data-task-hit="1" aria-label="操作区域"
+    style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%"></button>`;
+}
+
+function taskAdvance() {
+  if (current === OPEN_STEP) {
+    const src = (task.sim && task.sim.run) ? task.sim : task.lastRunSnap;
+    task.openSnap = src ? JSON.parse(JSON.stringify(src)) : null;
+  }
+  if (current === UI_STEP) { openUI(); return; }
+  const seg = SEGMENTS[current];
+  awaiting = false;
+  playing = false;
+  hits.innerHTML = '';
+  stageHint.textContent = '正在播放…';
+  playVideoAt(seg.pause);
+}
+
+function taskStepDone() {
+  const seg = SEGMENTS[current];
+  task.seen[seg.id] = true;
+  video.pause();
+  playing = false;
+  awaiting = true;
+  playBtn.textContent = '▶';
+  if (current < LAST_STEP) taskStep(current + 1);
+  else finishTask();
+}
+
+function finishTask() {
+  if (completed) return;
+  completed = true;
+  awaiting = false;
+  playing = false;
+  video.pause();
+  hits.innerHTML = '';
+  stageHint.textContent = '流程完成';
+  showReport('走完整个流程');
+}
+
+function taskMiss() {
+  task.misses++;
+  task.missTotal++;
+  if (task.missTotal >= 3) taskEntry.hidden = false;
+}
+
+function taskLog(text, bad) {
+  if (mode !== 'task') return;
+  const t = fmt(Math.max(0, (performance.now() - (task.t0 || performance.now())) / 1000));
+  task.log.unshift({t, text, bad: !!bad});
+  if (task.log.length > 14) task.log.pop();
+  renderTaskLog();
+}
+
+function renderTaskLog() {
+  taskOpsEl.textContent = `${task.log.length} 项`;
+  taskLogEl.innerHTML = task.log.length
+    ? task.log.map(l => `<li class="${l.bad ? 'bad' : ''}"><span class="t">${l.t}</span><span>${esc(l.text)}</span></li>`).join('')
+    : '<li class="empty">还没有记录到操作</li>';
+}
+
+/* ---------- 突发情况 ---------- */
+function resetSos() {
+  sos.started = false;
+  sos.emergencySent = false;
+  sos.runSeen = false;
+  sos.canceled = false;
+  sos.cooled = false;
+  sos.done = false;
+  sos.ack = false;
+  sos.opened = false;
+  sos.reported = false;
+  sos.doneTemp = null;
+  sos.cancelTemp = null;
+  sos.openTemp = null;
+  sos.lastBlock = 94;
+  sosBrief.classList.remove('show');
+  sosScene.hidden = true;
+  renderSos();
+}
+
+function sosObjectiveText() {
+  if (!sos.started) return '程序还在运行。';
+  if (!sos.opened) return '程序仍在循环，Sample 接近 94 °C。';
+  if (!sos.canceled) return `程序还在跑，模块 ${Math.round(sos.lastBlock)} °C。`;
+  if (!sos.cooled) return `已停机，模块还有 ${Math.round(sos.lastBlock)} °C。`;
+  if (!sos.done) return '模块已降到室温，但程序还没有结束。';
+  return '热盖仍有 105 °C，开盖只碰手柄。';
+}
+
+function sosSceneText() {
+  const t = `Sample ${Math.round(sos.lastBlock)} °C · Lid 105 °C`;
+  if (!sos.started) return `待处置 · ${t}`;
+  if (!sos.canceled) return `程序运行中 · ${t}`;
+  if (!sos.cooled) return `已停机 · 降温中 · ${t}`;
+  if (!sos.done) return `已降到室温 · 点 Done · ${t}`;
+  return `程序已结束 · 可以开盖 · ${t}`;
+}
+
+function renderSos() {
+  const on = mode === 'sos';
+  sosBrief.classList.toggle('show', on && !sos.started);
+  sosScene.hidden = !(on && sos.started);
+  sosStateEl.textContent = !sos.started ? '待开始'
+    : !sos.canceled ? '运行中'
+    : !sos.cooled ? '降温中'
+    : !sos.done ? '可 Done' : '可开盖';
+  sosObjective.textContent = sosObjectiveText();
+  sosSample.textContent = `${Math.round(sos.lastBlock)} °C`;
+  sosRunState.textContent = !sos.canceled ? '运行中' : (!sos.done ? '已停机' : '已结束');
+  const ready = sos.canceled && sos.cooled && sos.done;
+  sosLidZone.classList.toggle('ready', ready);
+  sosLidZone.classList.toggle('hot', sos.started && !ready);
+  sosScreenZone.hidden = ready;
+  $('#sosFinish').hidden = !sos.started;
+  sosSceneStatus.innerHTML = `<i></i>${sosSceneText()}`;
+  sosSceneHint.textContent = !sos.opened ? '点屏幕查看运行状态'
+    : (!sos.canceled ? '在屏幕里点 Cancel 停机'
+    : (!sos.cooled ? '等 Sample 降到 25 °C'
+    : (!sos.done ? '点 Done 结束程序' : '点热盖手柄，开盖取管')));
+}
+
+function startSos() {
+  sos.started = true;
+  sosBrief.classList.remove('show');
+  sosScene.hidden = false;
+  try { video.pause(); video.currentTime = 11.0; } catch (e) {}
+  renderSos();
+}
+
+function sosOpenScreen() {
+  if (!sos.started) return;
+  sos.opened = true;
+  renderSos();
+  openUI();
+}
+
+function sosTryOpenLid() {
+  if (!sos.started) return;
+  sos.openTemp = Math.round(sos.lastBlock);
+  if (!sos.canceled) { showSosReport('没停程序就开盖'); return; }
+  if (!sos.cooled) { showSosReport('没等模块降温就开盖'); return; }
+  if (!sos.done) { showSosReport('降温后没点 Done 就开盖'); return; }
+  sos.ack = true;
+  renderSos();
+  showSosReport('按顺序停机、降温、开盖');
+}
+
+function buildSosReport() {
+  const t = Math.round(sos.lastBlock);
+  const ct = sos.cancelTemp != null ? Math.round(sos.cancelTemp) : null;
+  const ot = sos.openTemp != null ? Math.round(sos.openTemp) : t;
+  const dt = sos.doneTemp != null ? Math.round(sos.doneTemp) : t;
+  const items = [];
+
+  items.push({
+    state: sos.canceled ? 'ok' : 'bad',
+    title: sos.canceled ? `在 ${ct} °C 停机` : '没有停机，程序还在加热',
+    detail: sos.canceled
+      ? `Cancel 后模块从 ${ct} °C 开始降温，热盖停止加热。`
+      : `模块 ${t} °C、热盖 105 °C，程序还在给两者加热。不先停机，后面每一次开盖都在高温下进行，烫伤和仪器骤冷的风险都还在。`,
+    fix: sos.canceled ? '' : '在 Status 右下角按一次 Cancel，运行会立即停止。'
+  });
+
+  if (!sos.canceled) {
+    items.push({
+      state: 'bad',
+      title: `在 ${ot} °C 打开热盖`,
+      detail: `热盖和模块都在 ${ot}–105 °C：手一碰就烫伤。运行中强行开盖，高温模块和热盖突然遇冷，温度控制容易报警甚至停机，铰链和锁扣也承受额外受力。`,
+      fix: '先停机，等 Sample 降到 25 °C 再开盖。'
+    });
+  } else if (!sos.cooled) {
+    items.push({
+      state: 'bad',
+      title: `在 ${ot} °C 打开热盖`,
+      detail: `热盖仍有 105 °C，模块还有 ${ot} °C：开盖会烫伤。模块骤冷还可能让温度控制报错、结露，铰链也受力。`,
+      fix: '等 Sample 降到 25 °C 再开盖。'
+    });
+  } else {
+    items.push({
+      state: 'ok',
+      title: sos.done ? '降温、结束程序后才开盖' : '降温后才开盖，但程序没结束',
+      detail: sos.done
+        ? `仪器已结束运行，开盖时模块 ${ot} °C；热盖仍有 105 °C 余温，只碰手柄，避免烫伤和骤冷。`
+        : `模块已到 ${ot} °C，但还在 Cancel 状态，仪器停在运行界面，热盖继续加热。`,
+      fix: sos.done ? '' : '在 Status 点 Done，结束本次运行再开盖。'
+    });
+  }
+
+  items.push({
+    state: sos.done ? 'ok' : 'bad',
+    title: sos.done ? `在 ${dt} °C 点了 Done` : '没有点 Done，运行没有结束',
+    detail: sos.done
+      ? `Done 后加热结束；热盖仍有 105 °C 余温，等它自然冷却再碰内侧。`
+      : (sos.canceled
+        ? '仪器还停在 Status 界面，加热控制没有真正结束；下次可能被余温烫到，或误以为空闲直接操作。'
+        : '运行没结束，模块和热盖会继续加热；开盖时的烫伤和骤冷风险都还在。'),
+    fix: sos.done ? '' : '降温到 25 °C 后点 Done。'
+  });
+
+  items.push({
+    state: sos.ack ? 'ok' : 'warn',
+    title: sos.ack ? '样品已处理并记录' : '没有记录这次事件',
+    detail: sos.ack
+      ? '样品按危废流程处理，程序名、时间和装错原因已记录，可据此判断是否需要清洁模块和台面。'
+      : '没有记录：错误样品去向不明，也无法判断气溶胶是否污染了模块或工作台。',
+    fix: sos.ack ? '' : '记录程序名、时间、装错原因，并检查模块是否需要清洁。'
+  });
+
+  return items;
+}
+
+function showSosReport(reason) {
+  if (sos.reported && reportBox.classList.contains('show')) return;
+  sos.reported = true;
+  if (uiOpen) { uiOpen = false; uiOverlay.classList.remove('show'); }
+  const items = buildSosReport();
+  const okCount = items.filter(i => i.state === 'ok').length;
+  const badCount = items.filter(i => i.state === 'bad').length;
+  const pass = okCount === items.length;
+  repEyebrow.textContent = pass ? 'EMERGENCY · DEBRIEF' : 'EMERGENCY · REPORT';
+  repTitle.textContent = pass ? '处置正确'
+    : (badCount ? `有 ${badCount} 项没做到` : '基本完成，但记录缺失');
+  repSummary.textContent = `触发原因：${reason}。当时 Sample ${Math.round(sos.lastBlock)} °C、Lid 105 °C 热盖，程序${sos.canceled ? '已停' : '仍在运行'}。`;
+  repList.innerHTML = items.map(it => {
+    const ic = it.state === 'ok' ? '✓' : (it.state === 'warn' ? '!' : '×');
+    return `<li class="${it.state}"><span class="ic">${ic}</span><span>
+      <b>${esc(it.title)}</b>
+      <small>${esc(it.detail)}${it.fix ? ` <em>${esc(it.fix)}</em>` : ''}</small>
+    </span></li>`;
+  }).join('');
+  document.getElementById('repRetry').textContent = '重新演练';
+  reportBox.classList.add('show');
+}
+
+function onSosState(snap) {
+  if (!snap) return;
+  if (snap.run) {
+    sos.runSeen = true;
+    sos.lastBlock = Number(snap.run.block);
+    if (snap.run.status === 'canceled' && sos.lastBlock <= 25.5) sos.cooled = true;
+  }
+  renderSos();
+}
+
+function setMode(next) {
+  if (next === mode) return;
+  incidents.reset(false);
+  mode = next;
+  document.body.dataset.mode = mode;
+  $('#stageNote').textContent = mode === 'tutorial'
+    ? '点画面里的高亮处继续；做完可以切到「任务」自己操作。'
+    : (mode === 'task' ? '点画面相关区域推进任务' : '');
+  document.querySelectorAll('#modeSwitch button').forEach(b => {
+    b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+  });
+  tutorialHud.hidden = mode !== 'tutorial';
+  taskHud.hidden = mode !== 'task';
+  sosHud.hidden = mode !== 'sos';
+  $('#skipAnim').hidden = mode !== 'tutorial';
+  uiGuide.hidden = false;
+  uiTarget.hidden = mode !== 'tutorial';
+  uiOverlay.classList.remove('show');
+  uiOpen = false;
+  completeBox.classList.remove('show');
+  reportBox.classList.remove('show');
+  taskBrief.classList.remove('show');
+  hotspots.innerHTML = ''; shapeLayer.innerHTML = '';
+  hits.innerHTML = '';
+  if (mode === 'tutorial') {
+    resetTaskSilent();
+    resetSos();
+    showStep(0);
+  } else if (mode === 'task') {
+    resetTask();
+    resetSos();
+    taskBrief.classList.add('show');
+  } else {
+    resetTaskSilent();
+    resetSos();
+    video.pause();
+    playing = false;
+    awaiting = false;
+    completed = false;
+    try { video.currentTime = 11.0; } catch (e) {}
+    hotspots.innerHTML = ''; shapeLayer.innerHTML = '';
+    hits.innerHTML = '';
+    completeBox.classList.remove('show');
+    reportBox.classList.remove('show');
+    stageNum.textContent = '!';
+    stageTitle.textContent = '突发处理';
+    stageHint.textContent = '点屏幕，先把程序停下来';
+    $('#stageNote').textContent = '突发情境：程序仍在运行，点屏幕或热盖开始处理。';
+    renderSos();
+    updateTime();
+  }
+}
+
+function resetTaskSilent() {
+  task.sim = null;
+  task.openedUI = false;
+  task.started = false;
+  task.canceled = false;
+  task.runStarted = false;
+  task.checkedRun = false;
+  task.seen = {load: false, close: false, open: false, remove: false};
+  task.misses = 0;
+  task.missTotal = 0;
+  task.log = [];
+  task.reported = false;
+  taskOpsEl.textContent = '0 项';
+  renderTaskLog();
+}
+
+/* ---------- 参数比对 ---------- */
+function compareParams(snap) {
+  const issues = [];
+  if (!snap) return {ok: false, issues: ['没有打开屏幕模拟器，程序参数无法确认'], missing: true};
+  if (!snap.createdNew) issues.push('没有点 New Protocol 新建程序（默认程序是 95 °C 3:00 的旧内容）');
+  TARGET.steps.forEach((want, i) => {
+    const got = (snap.steps || [])[i];
+    if (!got) { issues.push(`第 ${i + 1} 行是空的`); return; }
+    if (want.type === 'goto') {
+      if (got.type !== 'goto') { issues.push(`第 ${i + 1} 行应该是 GOTO，现在是温度行`); return; }
+      if (got.target !== want.target) issues.push(`第 ${i + 1} 行 GOTO 目标应为 Step ${want.target}，填的是 Step ${got.target}`);
+      if (got.x !== want.x) issues.push(`第 ${i + 1} 行 GOTO 次数应为 ${want.x} X（共 ${want.x + 1} 循环），填的是 ${got.x} X`);
+    } else {
+      if (got.type !== 'temp') { issues.push(`第 ${i + 1} 行应该是温度行`); return; }
+      if (Math.abs(Number(got.temp) - want.temp) > 0.01) issues.push(`第 ${i + 1} 行温度应为 ${want.temp} °C，填的是 ${got.temp} °C`);
+      const gt = got.time === 'inf' ? Infinity : Number(got.time);
+      if (gt !== want.time) issues.push(`第 ${i + 1} 行时间应为 ${fmtTime(want.time)}，填的是 ${fmtTime(gt)}`);
+    }
+  });
+  if (snap.volume !== TARGET.volume) issues.push(`Volume 应为 ${TARGET.volume} µl，填的是 ${snap.volume} µl`);
+  if (snap.lid !== TARGET.lid) issues.push(`Lid 应为 ${TARGET.lid} °C，填的是 ${snap.lid} °C`);
+  return {ok: issues.length === 0, issues};
+}
+
+/* ---------- 报告 ---------- */
+function buildReport(reason) {
+  const snap = task.sim;
+  const cmp = compareParams(snap);
+  const items = [];
+
+  items.push({
+    state: cmp.ok ? 'ok' : 'bad',
+    title: cmp.ok ? '程序参数与目标一致' : '程序参数与目标不符',
+    detail: cmp.ok
+      ? '6 行温度/时间、GOTO 次数、Volume 与 Lid 都对。'
+      : cmp.issues.slice(0, 6).join('；') + (cmp.issues.length > 6 ? `…共 ${cmp.issues.length} 处` : ''),
+    fix: cmp.ok ? '' : '正确参数见左侧参数表。'
+  });
+
+  items.push({
+    state: task.runStarted ? 'ok' : 'bad',
+    title: task.runStarted ? '已 Run 并确认' : '没有启动运行',
+    detail: task.runStarted ? '模拟器收到运行开始。' : '整个任务没有进入运行状态，样品没有被扩增。',
+    fix: task.runStarted ? '' : '编辑完点 Run，确认窗按 OK。'
+  });
+
+  const openRun = task.openSnap && task.openSnap.run;
+  let openState = 'bad', openTitle = '没等降到 4 °C 就开盖', openDetail = '', openFix = '';
+  if (!task.openSnap) {
+    openDetail = '没有上机记录，无法确认开盖时模块是否已降到 4 °C。';
+    openFix = '先上机跑程序，看到 Sample 到 4 °C 再开盖。';
+  } else if (!openRun) {
+    openDetail = '屏幕里没有运行记录：开盖前没有跑过程序。';
+    openFix = '装管 → 合盖 → 建程序 Run，跑到 4 °C 再开盖。';
+  } else if (openRun.status === 'canceled') {
+    openDetail = `运行被 Cancel（模块 ${openRun.block} °C），循环没跑完就开盖。`;
+    openFix = 'T100 的 4 °C 是无限保持，不需要 Cancel：等它自己降到 4 °C。';
+  } else if (Number(openRun.block) > 4.5) {
+    openDetail = `开盖时模块（Sample）${openRun.block} °C，还没降到 4 °C，样品会被继续加热。`;
+    openFix = '等 Sample 到 4 °C 再开盖；Lid 是热盖，不参与这个判断。';
+  } else {
+    openState = 'ok';
+    openTitle = '开盖时 Sample 已降到 4 °C';
+    openDetail = `开盖时 Sample ${openRun.block} °C；Lid ${openRun.lid} °C 是热盖，本来就保持高温。`;
+  }
+  items.push({state: openState, title: openTitle, detail: openDetail, fix: openFix});
+
+  const missed = ['load', 'close', 'open', 'remove'].filter(k => !task.seen[k]);
+  const names = {load: '装管', close: '合盖', open: '开盖', remove: '取管'};
+  items.push({
+    state: missed.length ? (missed.length > 2 ? 'bad' : 'warn') : 'ok',
+    title: missed.length ? `有 ${missed.length} 段动作没走完` : '四段动作都走完了',
+    detail: missed.length
+      ? `没完成：${missed.map(k => names[k]).join('、')}（只拖进度条不算）。`
+      : '装管、合盖、开盖、取管都在播放中完成。',
+    fix: missed.length ? '每段影片播到该动手的位置会停下，点到正确部位才继续。' : ''
+  });
+
+  const openedUIok = task.openedUI || !!snap;
+  items.push({
+    state: openedUIok ? 'ok' : 'bad',
+    title: openedUIok ? '进入了屏幕操作' : '没有进入屏幕操作',
+    detail: openedUIok ? '打开过 T100 屏幕模拟器。' : '整段任务没有打开屏幕，等于没有上机。',
+    fix: openedUIok ? '' : '点画面里的触摸屏即可打开屏幕模拟器。'
+  });
+
+  if (task.missTotal > 0) {
+    items.push({
+      state: task.missTotal > 3 ? 'warn' : 'ok',
+      title: `点错区域 ${task.missTotal} 次`,
+      detail: '只在部件所在区域点击才会推进；点空白处不计。',
+      fix: ''
+    });
+  }
+
+  const okCount = items.filter(i => i.state === 'ok').length;
+  return {items, okCount, total: items.length, reason, cmp};
+}
+
+function showReport(reason) {
+  if (task.reported && reportBox.classList.contains('show')) return;
+  task.reported = true;
+  taskStateEl.textContent = '已出报告';
+  if (uiOpen) {
+    uiOpen = false;
+    uiOverlay.classList.remove('show');
+  }
+  const rep = buildReport(reason);
+  const pass = rep.okCount === rep.total;
+  if (mode === "task") window.ilcPracticeResult?.(pass);
+  repEyebrow.textContent = pass ? 'TASK COMPLETE' : 'TASK REPORT';
+  repTitle.textContent = pass ? '任务完成' : `漏掉 ${rep.total - rep.okCount} 项`;
+  repSummary.textContent = pass
+    ? '参数、运行、终止和取管都对上了，可以照这个流程上机。'
+    : `触发原因：${reason}。下面是这次操作的核对结果。`;
+  if(incidents.summary()) repSummary.append(' · 应急演练　'+incidents.summary());
+  $('#pcrTaskDoneNote').hidden = !pass;
+  repList.innerHTML = rep.items.map(it => {
+    const ic = it.state === 'ok' ? '✓' : (it.state === 'warn' ? '!' : '×');
+    return `<li class="${it.state}"><span class="ic">${ic}</span><span>
+      <b>${esc(it.title)}</b>
+      <small>${esc(it.detail)}${it.fix ? ` <em>${esc(it.fix)}</em>` : ''}</small>
+    </span></li>`;
+  }).join('');
+  reportBox.classList.add('show');
+  video.pause();
+  playing = false;
+  playBtn.textContent = '▶';
+  renderTaskLog();
+}
+
+/* ---------- simulator messages ---------- */
+function updateRunHint(snap) {
+  const r = snap && snap.run;
+  if (!r) {
+    uiState.textContent = '按屏幕指引建程序：温度 → 时间 → ∞';
+    uiContinue.classList.remove('ready');
+    return;
+  }
+  if (r.status === 'canceled') {
+    uiState.textContent = `已 Cancel · Sample ${r.block} °C / Lid ${r.lid} °C`;
+    uiContinue.classList.remove('ready');
+    return;
+  }
+  // 判定只看 Sample（模块）；Lid 是热盖，始终保持在设定温度
+  const ready = Number(r.block) <= 4.5;
+  uiState.textContent = ready
+    ? 'Sample 已到 4 °C：点 Done，再回实拍开盖（热盖仍烫，只碰手柄）'
+    : `运行中 · Sample ${r.block} °C · 等降到 4 °C（Lid ${r.lid} °C 是热盖）`;
+  uiContinue.classList.toggle('ready', ready);
+}
+
+function highlightProtocol(id) {
+  const table = document.getElementById('guideSteps');
+  if (!table) return;
+  table.classList.toggle('confirm', id === 'confirm');
+  table.querySelectorAll('tr.ref').forEach(tr => tr.classList.remove('ref'));
+  table.querySelectorAll('td.ref-cell').forEach(td => td.classList.remove('ref-cell'));
+  const map = {temp1: ['1', 'temp'], time1: ['1', 'time'],
+    goto5: ['5', 'time'], temp6: ['6', 'temp'], inf6: ['6', 'time']};
+  const ref = map[id];
+  if (!ref) return;
+  const row = table.querySelector(`tr[data-row="${ref[0]}"]`);
+  if (!row) return;
+  row.classList.add('ref');
+  const cell = row.querySelector(ref[1] === 'temp' ? 'td:nth-child(2)' : 'td:nth-child(3)');
+  if (cell) cell.classList.add('ref-cell');
+}
+
+/* 七步大纲 + 下一步：状态来自内嵌模拟器的快照（同源受 file:// 限制，只能走 postMessage） */
+let tutSeenRun = false;
+function updateGuideSteps(snap) {
+  if (!snap) return;
+  const st = snap.steps || (snap.proto && snap.proto.steps) || [];
+  if (!st.length) return;
+  if (!snap.createdNew && !snap.run) tutSeenRun = false;
+  if (snap.run && (snap.run.status === 'running' || snap.run.status === 'lidHeat')) tutSeenRun = true;
+  const done = {
+    new: !!snap.createdNew,
+    temp1: !!st[0] && st[0].temp === 94,
+    time1: !!st[0] && st[0].time === 120,
+    goto5: !!st[4] && st[4].type === 'goto' && st[4].x === 35,
+    temp6: !!st[5] && st[5].temp === 4,
+    inf6: !!st[5] && st[5].time === 'inf',
+    run: tutSeenRun,
+    done: tutSeenRun && !snap.run
+  };
+  const list = document.getElementById('guideSteps');
+  if (list) {
+    let activeSet = false;
+    list.querySelectorAll('li[data-k]').forEach(el => {
+      const isDone = !!done[el.dataset.k];
+      el.classList.toggle('done', isDone);
+      const active = !isDone && !activeSet;
+      el.classList.toggle('active', active);
+      if (active) activeSet = true;
+    });
+  }
+  if (snap.run) return;
+  const next = !done.new ? 'New Protocol 新建程序'
+    : !done.temp1 ? '第 1 列温度 → 94 °C'
+    : !done.time1 ? '第 1 列时间 → 2:00'
+    : !done.goto5 ? '第 5 行 GOTO → 35 X'
+    : !done.temp6 ? '第 6 列温度 → 4 °C'
+    : !done.inf6 ? '第 6 列时间 → ∞'
+    : !done.run ? '对照左侧 protocol，确认无误后 Run'
+    : !done.done ? '等 Sample 到 4 °C，按 Done'
+    : '已完成';
+  uiState.textContent = '下一步：' + next;
+}
+
+function onSimState(snap) {
+  task.sim = snap;
+  if (snap.run) task.lastRunSnap = JSON.parse(JSON.stringify(snap));
+  if (uiOpen && mode === 'tutorial') { updateRunHint(snap); updateGuideSteps(snap); }
+  if (mode !== 'task') return;
+  if (snap.createdNew && !task.started) {
+    task.started = true;
+    taskLog('新建程序');
+  }
+  if (snap.run && (snap.run.status === 'lidHeat' || snap.run.status === 'running') && !task.checkedRun) {
+    task.checkedRun = true;
+    task.runStarted = true;
+    taskLog('开始运行');
+  }
+}
+
+/* ---------- events ---------- */
+video.addEventListener('loadeddata', () => {
+  loading.classList.add('hide');
+  updateTime();
+});
+video.addEventListener('loadedmetadata', seekPendingVideo);
+video.addEventListener('canplay', () => loading.classList.add('hide'));
+video.addEventListener('error', () => {
+  loading.classList.add('err');
+  loading.textContent = '视频加载失败：请确认 mp4 与页面相对路径一致';
+});
+video.addEventListener('play', () => {
+  playing = true;
+  playBtn.textContent = '❚❚';
+  if (mode === 'tutorial') {
+    stageHint.textContent = '播放中…';
+    hotspots.style.display = 'none';
+  }
+});
+video.addEventListener('pause', () => {
+  playing = false;
+  playBtn.textContent = '▶';
+  updateTime();
+});
+video.addEventListener('seeking', () => { seeking = true; });
+video.addEventListener('seeked', () => {
+  seeking = false;
+  if (pendingSeek != null) seekPendingVideo();
+  else resumePendingVideo();
+});
+
+video.addEventListener('timeupdate', () => {
+  updateTime();
+  const t = video.currentTime;
+
+  if (mode === 'tutorial') {
+    if (!playing || awaiting || completed) return;
+    const seg = SEGMENTS[current];
+    if (seg && seg.playTo != null && t >= seg.playTo - 0.035) finishSegment();
+    return;
+  }
+
+  /* 任务模式 */
+  if (playing && !completed) {
+    const seg = SEGMENTS[current];
+    if (seg && seg.playTo != null && t >= seg.playTo - 0.035) { taskStepDone(); return; }
+    if (!seeking) {
+      if (!task.seen.load && t > 6.8) task.seen.load = true;
+      if (!task.seen.close && t > 11.0) task.seen.close = true;
+      if (!task.seen.open && t > 14.0) task.seen.open = true;
+      if (!task.seen.remove && t > 15.2) task.seen.remove = true;
+    }
+  }
+});
+
+video.addEventListener('ended', () => {
+  if (mode === 'task') {
+    if (!task.reported) showReport('流程播放完毕');
+    return;
+  }
+  if (!completed) finish();
+});
+
+hotspots.addEventListener('click', e => {
+  const hs = e.target.closest('.fpv-hotspot');
+  if (!hs) return;
+  if (current === UI_STEP) openUI();
+  else playSegment();
+});
+
+hits.addEventListener('click', e => {
+  const hit = e.target.closest('[data-task-hit]');
+  if (!hit) return;
+  e.stopPropagation();
+  taskAdvance();
+});
+
+$('#stage').addEventListener('click', e => {
+  if (mode !== 'task') return;
+  if (e.target.closest('[data-task-hit]')) return;
+  if (e.target.closest('.fpv-report') || e.target.closest('.fpv-complete')) return;
+  if (uiOpen) return;
+  taskMiss();
+});
+
+playBtn.addEventListener('click', togglePlay);
+muteBtn.addEventListener('click', () => {
+  video.muted = !video.muted;
+  muteBtn.textContent = video.muted ? '🔇' : '🔊';
+});
+$('#topRestart').addEventListener('click', restart);
+$('#restart2').addEventListener('click', restart);
+$('#restart3').addEventListener('click', restart);
+$('#skipAnim').addEventListener('click', () => {
+  if (mode !== 'tutorial' || completed || uiOpen) return;
+  if (current === UI_STEP) return;   // 屏幕段没有实拍动画
+  finishSegment();                    // 只看当前这一步：直接到本步动画终点
+});
+actionBtn.addEventListener('click', () => {
+  if (current === UI_STEP) openUI();
+  else playSegment();
+});
+flashBtn.addEventListener('click', flashHotspot);
+$('#taskOpenUI').addEventListener('click', openUI);
+skipUI.addEventListener('click', () => {
+  if (current === UI_STEP) {
+    uiOverlay.classList.remove('show');
+    uiOpen = false;
+    showStep(OPEN_STEP);
+  }
+});
+uiContinue.addEventListener('click', closeUI);
+$('#uiClose').addEventListener('click', closeUI);
+uiGuideBtn.addEventListener('click', () => {
+  guideOn = !guideOn;
+  uiGuideBtn.textContent = guideOn ? '指引：开' : '指引：关';
+  guideMsg(guideOn);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && uiOpen) { e.preventDefault(); closeUI(); }
+});
+
+document.querySelectorAll('#modeSwitch button').forEach(b => {
+  b.addEventListener('click', () => setMode(b.dataset.mode));
+});
+$('#taskStart').addEventListener('click', () => {
+  taskBrief.classList.remove('show');
+  task.t0 = performance.now();
+  taskLog('开始任务');
+});
+$('#goTask').addEventListener('click', () => setMode('task'));
+
+$('#sosStart').addEventListener('click', startSos);
+$('#sosScreenZone').addEventListener('click', sosOpenScreen);
+$('#sosLidZone').addEventListener('click', sosTryOpenLid);
+$('#sosBackUI').addEventListener('click', closeUI);
+$('#sosFinish').addEventListener('click', () => showSosReport('你点了处理完成'));
+$('#repRetry').addEventListener('click', () => { reportBox.classList.remove('show'); restart(); });
+$('#repTutorial').addEventListener('click', () => { reportBox.classList.remove('show'); setMode('tutorial'); });
+$('#repClose').addEventListener('click', () => reportBox.classList.remove('show'));
+
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.source !== 't100-sim') return;
+  if (d.event === 'incident-stage' && e.source===uiFrame.contentWindow) screenStage=d.detail.stage;
+  if (d.event === 'state' && d.detail && d.detail.snapshot) {
+    onSimState(d.detail.snapshot);
+    if (mode === 'sos') onSosState(d.detail.snapshot);
+  }
+  if (d.event === 'guide-step' && d.detail) {
+    highlightProtocol(d.detail.id || '');
+  }
+  if (d.event === 'run-started') {
+    task.runStarted = true;
+    uiState.textContent = mode === 'sos'
+      ? '紧急：先 Cancel，再等模块降到室温'
+      : '运行中：等 Sample 到 4 °C 再点 Done（Lid 是热盖，始终高温）';
+    if (mode === 'task') taskLog('Run → 开始升温');
+    if (mode === 'sos') { taskLog('紧急运行中'); renderSos(); }
+  } else if (d.event === 'run-canceled') {
+    task.canceled = true;
+    uiState.textContent = '已 Cancel：不要开盖，等模块降到室温';
+    uiContinue.classList.add('ready');
+    if (mode === 'task') taskLog('Cancel → 运行终止');
+    if (mode === 'sos') {
+      sos.canceled = true;
+      sos.cancelTemp = Math.round(sos.lastBlock);
+      renderSos();
+    }
+  } else if (d.event === 'done') {
+    uiState.textContent = '已完成：进入开盖';
+    uiContinue.classList.add('ready');
+    if (mode === 'task') taskLog('程序运行结束');
+    if (mode === 'sos') {
+      sos.done = true;
+      sos.doneTemp = (task.sim && task.sim.run) ? Math.round(task.sim.run.block) : Math.round(sos.lastBlock);
+      renderSos();
+      setTimeout(() => { if (uiOpen) closeUI(); }, 900);
+      return;
+    }
+    setTimeout(() => { if (uiOpen) closeUI(); }, 900);
+  }
+});
+
+uiFrame.addEventListener('load', () => {
+  frameReady = true;
+  setTimeout(() => {
+    try { uiFrame.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
+    pushSpeed();
+    if (uiOpen && mode === 'tutorial') guideMsg(guideOn);
+    if (uiOpen && mode === 'sos' && !sos.runSeen && !sos.emergencySent) {
+      sos.emergencySent = true;
+      simMsg({event: 'emergency'});
+    }
+  }, 120);
+});
+
+let screenStage=-1;
+const incidents = window.installIncidents(2, n=>{
+  if(mode!=='task'||taskBrief.classList.contains('show')||playing||completed)return false
+  if(n===0||n===5)return !uiOpen&&current===(n===0?0:OPEN_STEP)&&video.readyState>=2&&!video.seeking
+  if(!uiOpen||!frameReady)return false
+  const stage=screenStage
+  return stage===n
+ }
+ , (on,n)=>{
+  simMsg({event:'incident-pause',on})
+  if(n===1)document.querySelector('#guideTag').textContent=on?'V1 · 待核对':'V2 · 已确认'
+  uiGuide.style.borderColor=on?'#ff9945':''
+ });
+/* ---------- init ---------- */
+showStep(0);
+updateTime();
+muteBtn.textContent = video.muted ? '🔇' : '🔊';
+
+/* 测试钩子 */
+window.__fpv = {
+  mode: () => mode,
+  state: () => ({mode, current, awaiting, playing, completed, uiOpen, time: video.currentTime,
+    total: VIDEO_TOTAL, seen: {...task.seen}, misses: task.missTotal, reported: task.reported}),
+  go: i => showStep(i),
+  taskStep: i => taskStep(i),
+  openUI, closeUI, setMode, showReport, guideOn: () => guideOn,
+  sos: () => ({...sos}), frameReady: () => frameReady
+};
+
+</script>
+<script src="../../../tracker.js?v=stars1"></script>
+<script src="../../../back-nav.js?v=20261219b"></script>
+<style id="ilc-intro-style">
+/* ===== 学习模式开始卡（首次进入显示，按仪器记录） ===== */
+.ilc-intro{position:fixed;left:0;right:0;bottom:0;top:var(--wb-top-h,52px);z-index:66;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(236,243,241,.84);backdrop-filter:blur(8px);overflow:auto;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;color:#20343b}
+.ilc-intro[hidden]{display:none !important}
+body.ilc-intro-open{overflow:hidden !important}
+.ilc-intro-card{width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;border:1px solid #d5e6e0;border-radius:18px;
+  padding:20px 22px 18px;box-shadow:0 24px 60px rgba(24,52,60,.22);line-height:1.6}
+.ilc-intro-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.12em;
+  color:#1b6b55;background:#e7f6ef;border:1px solid #c5e5d8;border-radius:999px;padding:3px 10px}
+.ilc-intro-card h2{margin:10px 0 4px;font-size:21px;line-height:1.3;color:#152c33}
+.ilc-intro-goal{margin:0 0 10px;font-size:14px;font-weight:700;color:#1b6b55}
+.ilc-intro-desc{margin:0 0 14px;font-size:13.5px;color:#3f5a63}
+.ilc-intro-sec{font-size:11px;font-weight:800;letter-spacing:.1em;color:#7a929c;margin:0 0 7px}
+.ilc-intro-legend{display:flex;flex-direction:column;gap:7px;margin:0 0 14px;padding:0;list-style:none}
+.ilc-intro-legend li{display:flex;align-items:center;gap:9px;font-size:13px;color:#2f4c55;background:#f5faf8;
+  border:1px solid #e0eeea;border-radius:10px;padding:7px 10px}
+.ilc-intro-legend .ico{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:8px;background:#e7f6ef;font-size:14px}
+.ilc-intro-legend b{color:#16323a;font-weight:700}
+.ilc-intro-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#5f7a83;margin:0 0 14px}
+.ilc-intro-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ilc-intro-btn{appearance:none;border:1px solid #cfe0ea;background:#fff;color:#245072;border-radius:10px;padding:10px 14px;
+  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.ilc-intro-btn:hover{background:#f4fbf8;border-color:#8fcbb6}
+.ilc-intro-btn.primary{background:linear-gradient(180deg,#2f9d7f,#1c7a60);border-color:#1c7a60;color:#fff;padding:10px 18px}
+.ilc-intro-btn.primary:hover{background:linear-gradient(180deg,#36ab8a,#20876b)}
+.ilc-intro-btn.ghost{background:transparent;color:#5c7680;border-color:transparent}
+.ilc-intro-btn.ghost:hover{background:#f1f7f5;border-color:transparent;color:#2f4c55}
+.ilc-intro-video{margin:12px 0 0;display:none}
+.ilc-intro-video.on{display:block}
+.ilc-intro-video video{width:100%;max-height:42vh;border-radius:12px;background:#0a1118;display:block}
+.ilc-intro-note{font-size:11.5px;color:#8ea3ab;margin:10px 0 0}
+@media(max-width:480px){
+  .ilc-intro{padding:10px}
+  .ilc-intro-card{padding:16px 15px 14px;border-radius:14px}
+  .ilc-intro-card h2{font-size:18px}
+  .ilc-intro-btn{padding:9px 12px;font-size:13px}
+  .ilc-intro-btn.primary{padding:9px 14px}
+}
+
+/* 不同仪器使用各自的提示色，保持说明卡的统一结构。 */
+.ilc-intro-card{border-top:4px solid #a66b31}
+.ilc-intro-card .ilc-intro-eyebrow,.ilc-intro-card .ilc-intro-goal{color:#a66b31}
+.ilc-intro-card .ilc-intro-btn.primary{background:#a66b31;border-color:#a66b31;color:#fff}
+</style>
+<script id="ilc-intro-js">
+(function () {
+  "use strict";
+  var CFG = {"key": "ilc_intro_seen_pcr", "title": "Bio-Rad T100 上机演练", "goal": "放入反应管 → 合盖 → 操作屏幕 → 开盖 → 取管", "desc": "点击画面中的提示区域，观看实拍片段，并在触摸屏模拟界面完成程序操作。", "legend": [["👆", "点击", "选择画面高亮的模块、热盖或反应管"], ["🖥️", "操作屏幕", "按提示设置并运行程序"], ["👀", "观察", "留意视频和程序状态"]], "meta": ["5 个学习步骤", "实拍与屏幕模拟结合"], "video": "../data/glasses_videos/rayneo_20261114_1711/walkthrough-v2.mp4", "focus": "#stage", "btnHost": ".fpv-top-right"};
+  var root = null, card = null, video = null, videoBox = null, vBtn = null;
+  var KEY = CFG.key;
+
+  function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+  function markSeen() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+
+  function build() {
+    if (root) return;
+    var legend = CFG.legend.map(function (it) {
+      return '<li><span class="ico">' + it[0] + '</span><span><b>' + it[1] + '</b> · ' + it[2] + '</span></li>';
+    }).join("");
+    root = document.createElement("div");
+    root.className = "ilc-intro";
+    root.id = "ilcIntro";
+    root.hidden = true;
+    root.innerHTML =
+      '<div class="ilc-intro-card" role="dialog" aria-modal="true" aria-labelledby="ilcIntroTitle">' +
+        '<h2 id="ilcIntroTitle">' + CFG.title + '</h2>' +
+        '<p class="ilc-intro-sec">操作方式</p>' +
+        '<ul class="ilc-intro-legend">' + legend + '</ul>' +
+        '<div class="ilc-intro-actions">' +
+          '<button type="button" class="ilc-intro-btn primary" id="ilcIntroStart">开始学习 →</button>' +
+        '</div>' +
+        '<p class="ilc-intro-note">可随时点击「? 说明」重看。</p>' +
+      '</div>';
+    document.body.appendChild(root);
+    card = root.querySelector(".ilc-intro-card");
+    video = root.querySelector("#ilcIntroVideo");
+    videoBox = root.querySelector("#ilcIntroVideoBox");
+    vBtn = root.querySelector("#ilcIntroVideoBtn");
+    root.querySelector("#ilcIntroStart").addEventListener("click", function () { close(true, true); });
+    if (vBtn && video) {
+      vBtn.addEventListener("click", function () {
+        if (!video.getAttribute("src")) video.setAttribute("src", CFG.video);
+        var on = videoBox.classList.toggle("on");
+        vBtn.textContent = on ? "收起演示" : "▶ 观看演示";
+        if (on) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+        else { try { video.pause(); } catch (e) {} }
+      });
+    }
+    root.addEventListener("click", function (e) { if (e.target === root) { close(true, false); } });
+  }
+
+  function focusMain() {
+    var t = CFG.focus ? document.querySelector(CFG.focus) : null;
+    if (!t) return;
+    try {
+      if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
+      t.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+
+  function openIntro() {
+    build();
+    root.hidden = false;
+    try { document.body.classList.add("ilc-intro-open"); } catch (e) {}
+    try {
+      var b = root.querySelector("#ilcIntroStart");
+      if (b) b.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+
+  function close(mark, start) {
+    if (root) root.hidden = true;
+    try { document.body.classList.remove("ilc-intro-open"); } catch (e) {}
+    if (video) { try { video.pause(); } catch (e) {} }
+    if (mark) markSeen();
+    if (start) {
+      try { if (CFG.onStart) CFG.onStart(); } catch (e) {}
+      focusMain();
+      setTimeout(focusMain, 260);
+    } else {
+      focusMain();
+    }
+    syncBtn();
+  }
+
+  /* 顶部“学习说明”按钮 */
+  var btn = null;
+  function syncBtn() { if (btn) btn.classList.toggle("is-on", !!(root && !root.hidden)); }
+  function mountBtn() {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "wbIntroBtn";
+    btn.className = "wb-icon-btn ilc-intro-trigger";
+    btn.textContent = "? 说明";
+    btn.title = "学习说明（重新查看学习模式开始页）";
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.addEventListener("click", function (e) { e.preventDefault(); openIntro(); syncBtn(); });
+    var host = CFG.btnHost ? document.querySelector(CFG.btnHost) : null;
+    if (host) host.insertBefore(btn, host.firstChild);
+    else document.body.appendChild(btn);
+    if (typeof window.ilcIntroPlace === "function") window.ilcIntroPlace();
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && root && !root.hidden) { close(true, false); }
+  });
+
+  function init() {
+    mountBtn();
+    openIntro();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+
+</body>
+</html>

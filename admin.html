@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学习报告中心 · 仪器学习中心</title>
+  <link rel="stylesheet" href="style.css?v=20261219j">
+</head>
+<body data-page="admin">
+  <header class="site-header">
+    <div class="site-header-left">
+      <span class="ilc-back-slot"><a class="ilc-back" id="ilc-back" href="呈现.html">← 返回</a></span>
+      <div class="logo">仪器学习中心</div>
+    </div>
+    <nav>
+      <a href="report.html" id="nav-report" style="display:none"><span id="nav-report-label">我的报告</span></a>
+      <a href="admin.html" id="nav-admin" aria-current="page">用户报告中心</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-header no-print">
+      <h1>学习报告中心</h1>
+      <p class="subtitle">学生查看个人学习报告，教师查看总体与个体报告，并支持导出 Word / PDF。</p>
+    </div>
+
+    <!-- 未登录教师时显示入口选择 -->
+    <div id="gate-area"></div>
+
+    <!-- 教师登录后显示报告后台 -->
+    <div id="dashboard-area" style="display:none">
+      <div class="report-center-bar no-print">
+        <button class="btn" id="refresh-btn">刷新数据</button>
+        <button class="btn btn-primary" id="data-center-btn">📊 参与数据中心</button>
+        <button class="btn btn-primary" id="overall-word-btn">导出总体报告 Word</button>
+        <button class="btn btn-secondary" id="overall-pdf-btn">导出总体报告 PDF</button>
+        <a href="report.html" class="btn btn-secondary">查看个体报告</a>
+        <div class="spacer"></div>
+        <button class="btn" id="change-pw-btn">修改口令</button>
+        <button class="btn" id="logout-btn">退出教师模式</button>
+      </div>
+
+      <div id="stats-area" class="progress-summary no-print"></div>
+
+      <h2 class="no-print" style="font-size:20px;margin:8px 0 16px">全体学习进度</h2>
+      <div id="table-area" class="no-print"></div>
+
+      <div id="issues-overview-area" class="no-print"></div>
+
+      <div id="overall-report-area"></div>
+
+      <!-- 用户参与数据中心（内嵌在用户报告中心内，不参与打印 / 导出） -->
+      <section id="data-center-area" class="no-print" style="display:none">
+        <div class="dc-panel-bar">
+          <h2 class="dc-panel-title">用户参与数据中心</h2>
+          <span class="note" id="data-updated" style="margin:0"></span>
+          <div class="spacer"></div>
+          <button class="btn btn-secondary" id="data-refresh-btn">刷新参与数据</button>
+        </div>
+        <p class="note dc-panel-sub">分仪器、分「学习 / 实战·测试」查看所有用户的参与数据：进度、开始时间、按钮点击次数、两步间反应时间。</p>
+        <div id="dc-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 仪器学习中心 · 仅用于内部学习交流</p>
+  </footer>
+
+  <script src="back-nav.js?v=20261219b"></script>
+  <script src="app.js?v=20261218b"></script>
+  <script>
+    const gateArea = document.getElementById("gate-area");
+    const dashboardArea = document.getElementById("dashboard-area");
+    const statsArea = document.getElementById("stats-area");
+    const tableArea = document.getElementById("table-area");
+    const overallReportArea = document.getElementById("overall-report-area");
+    const dataCenterArea = document.getElementById("data-center-area");
+    const dcContent = document.getElementById("dc-content");
+    const dataUpdatedEl = document.getElementById("data-updated");
+    const dataCenterBtn = document.getElementById("data-center-btn");
+
+    /* ===== 用户参与数据中心（内嵌） ===== */
+    function renderDataCenter() {
+      const data = ilcLoadData();
+      dcContent.innerHTML = ilcDataCenterHtml(data);
+      dataUpdatedEl.textContent = "数据读取时间：" + ilcFormatTime(new Date().toISOString());
+    }
+    function toggleDataCenter(forceOpen) {
+      const open = forceOpen === true ? true : dataCenterArea.style.display === "none";
+      dataCenterArea.style.display = open ? "" : "none";
+      dataCenterBtn.textContent = open ? "📊 收起参与数据" : "📊 参与数据中心";
+      if (open) {
+        renderDataCenter();
+        dataCenterArea.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    /* ===== 入口门禁 ===== */
+    function renderGate() {
+      gateArea.style.display = "";
+      dashboardArea.style.display = "none";
+      gateArea.innerHTML =
+        '<div class="gate-grid">' +
+          '<div class="gate-card student">' +
+            "<h2>学生入口</h2>" +
+            "<p>输入你的名字，只查看自己的学习报告。</p>" +
+            '<div class="gate-form">' +
+              '<input type="text" id="student-name" class="input" placeholder="输入你的名字">' +
+              '<button class="btn btn-secondary" id="student-enter-btn">查看我的报告</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="gate-card teacher">' +
+            "<h2>教师入口</h2>" +
+            "<p>查看全体同学的总体报告、个体报告，并导出 Word / PDF。</p>" +
+            '<div class="gate-form">' +
+              '<input type="password" id="teacher-password" class="input" placeholder="输入教师口令">' +
+              '<button class="btn btn-primary" id="teacher-login-btn">进入报告后台</button>' +
+            "</div>" +
+            '<div class="gate-tip">本地版默认口令：123456（登录后可在后台修改）</div>' +
+          "</div>" +
+        "</div>";
+
+      document.getElementById("student-enter-btn").addEventListener("click", () => {
+        const name = document.getElementById("student-name").value.trim();
+        if (!name) { alert("请输入你的名字。"); return; }
+        ilcSetCurrentUser(name);
+        location.href = "report.html";
+      });
+      document.getElementById("student-name").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("student-enter-btn").click();
+      });
+      document.getElementById("teacher-login-btn").addEventListener("click", () => {
+        const pw = document.getElementById("teacher-password").value;
+        if (ilcLoginTeacher(pw)) {
+          location.reload();
+        } else {
+          alert("口令不正确，请重试。");
+        }
+      });
+      document.getElementById("teacher-password").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("teacher-login-btn").click();
+      });
+    }
+
+    /* ===== 用户数据折叠列表：针对指定学生的进度 / 勋章（非当前登录者） ===== */
+    const ADMIN_INST_ORDER = ["centrifuge", "pipette", "pcr"];
+    const ADMIN_INST_SHORT = { centrifuge: "离心机", pipette: "移液枪", pcr: "PCR" };
+    const ADMIN_BADGE_DEFS = [
+      { id: "centrifuge", short: "离心机", tone: "green" },
+      { id: "pipette", short: "移液枪", tone: "blue" },
+      { id: "pcr", short: "PCR 仪", tone: "gold" }
+    ];
+
+    /* 与首页勋章真源一致的完成判定；针对传入的 student，不依赖当前登录身份 */
+    function adminBadges(student) {
+      const insts = (student && student.instruments) || {};
+      const badges = ADMIN_BADGE_DEFS.map((def) => {
+        const inst = insts[def.id] || {};
+        const p = ilcInstrumentProgress(def.id, inst);
+        const done = !!(p.trainingDone || p.overallDone || p.doneFlag || inst.done === true);
+        return { id: def.id, short: def.short, tone: def.tone, done: done, p: p };
+      });
+      const count = badges.filter((b) => b.done).length;
+      return { badges: badges, count: count, all: count === badges.length,
+        m: badges.map((b) => (b.done ? "1" : "0")).join("") };
+    }
+
+    /* 进度百分比（与首页「已体验/闯关」口径一致） */
+    function adminPct(p) {
+      if (!p) return 0;
+      if (p.overallDone) return 100;
+      if (p.hasPractice) {
+        const total = p.totalLv + 1;
+        return Math.round(((p.levelsDone + (p.practiceDone ? 1 : 0)) / total) * 100);
+      }
+      return p.totalLv ? Math.round((p.levelsDone / p.totalLv) * 100) : 0;
+    }
+
+    /* 已体验仪器数：留下过记录（环节/实战/开始时间/秒数）的台数 */
+    function adminVisited(student) {
+      const insts = (student && student.instruments) || {};
+      return ADMIN_INST_ORDER.filter((id) => {
+        const inst = insts[id] || {};
+        const pr = inst.practice || {};
+        const hasLevels = !!(inst.levels && Object.keys(inst.levels).length > 0);
+        return !!(inst.startAt || inst.lastSeenAt || inst.endAt || (inst.seconds || 0) > 0 ||
+          hasLevels || (pr.best || 0) > 0 || pr.done);
+      }).length;
+    }
+
+    /* 摘要行的三台进度简写 */
+    function adminProgressLine(student) {
+      const insts = (student && student.instruments) || {};
+      return ADMIN_INST_ORDER.map((id) => {
+        const p = ilcInstrumentProgress(id, insts[id] || {});
+        return ADMIN_INST_SHORT[id] + " " + adminPct(p) + "%";
+      }).join(" · ");
+    }
+
+    /* 用户名：数字原样显示，仅空值兜底「学习者」 */
+    function adminDisplayName(name) {
+      return ilcDisplayName(name);
+    }
+
+    let adminExpandSeq = 0;
+    /* 单个用户的折叠条目 HTML（默认收起） */
+    function adminUserItemHtml(name, student) {
+      const idx = "u" + (adminExpandSeq++);
+      const badges = adminBadges(student);
+      const visited = adminVisited(student);
+      const insts = (student && student.instruments) || {};
+      const span = ilcStudentSpan(student);
+      const lastTxt = span.last ? ilcFormatTime(span.last) : "";
+      let studentSeconds = 0;
+      ADMIN_INST_ORDER.forEach((id) => { studentSeconds += (insts[id] || {}).seconds || 0; });
+
+      const summary =
+        '<button type="button" class="ud-summary" id="' + idx + '-btn" aria-expanded="false" aria-controls="' + idx + '-detail">' +
+          '<span class="ud-caret" aria-hidden="true">▸</span>' +
+          '<span class="ud-name">' + ilcEsc(adminDisplayName(name)) + '</span>' +
+          '<span class="ud-metrics">' +
+            '<span class="ud-chip">已体验 <b>' + visited + ' / 3</b></span>' +
+            '<span class="ud-chip' + (badges.all ? " is-ready" : "") + '">勋章 <b>' + badges.count + ' / 3</b></span>' +
+          '</span>' +
+          '<span class="ud-progress">' + ilcEsc(adminProgressLine(student)) + '</span>' +
+          (lastTxt ? '<span class="ud-last">最近 ' + ilcEsc(lastTxt) + '</span>' : '') +
+          '<span class="ud-toggle">展开详情 ▾</span>' +
+        '</button>';
+
+      /* 展开明细：三台仪器进度 / 勋章 / 报告与奖状入口 / 原始记录摘要 */
+      const instRows = ADMIN_INST_ORDER.map((id) => {
+        const inst = insts[id] || {};
+        const p = ilcInstrumentProgress(id, inst);
+        const secTxt = ilcFormatDuration(inst.seconds || 0);
+        const startTxt = inst.startAt ? ilcFormatTime(inst.startAt) : "—";
+        const lastI = inst.lastSeenAt || inst.endAt || inst.startAt;
+        const lastITxt = lastI ? ilcFormatTime(lastI) : "—";
+        const issues = ilcInstrumentIssues(inst).length;
+        const badge = badges.badges.find((b) => b.id === id);
+        return '<div class="ud-inst-row">' +
+          '<div class="ud-inst-head">' +
+            '<strong>' + ilcEsc(ILC_INSTRUMENTS[id].name) + '</strong>' +
+            '<span class="ud-inst-state">' + ilcEsc(ilcProgressText(p)) + '</span>' +
+            '<span class="ud-inst-badge ' + (badge.done ? "is-earned" : "is-empty") + '">' +
+              (badge.done ? "勋章已点亮" : "勋章未点亮") + '</span>' +
+          '</div>' +
+          '<div class="ud-inst-meta">' + ilcEsc(ilcProgressPlain(id, p)) + '</div>' +
+          '<div class="ud-inst-meta">完成环节 <b>' + p.levelsDone + ' / ' + p.totalLv + '</b>' +
+            ' · 累计耗时 <b>' + ilcEsc(secTxt) + '</b>' +
+            ' · 记录问题 <b>' + issues + '</b></div>' +
+          '<div class="ud-inst-meta">开始 ' + ilcEsc(startTxt) + ' · 最近 ' + ilcEsc(lastITxt) + '</div>' +
+        '</div>';
+      }).join("");
+
+      const badgeList = badges.badges.map((b) =>
+        '<span class="ud-badge-chip ' + (b.done ? "is-earned badge-" + b.tone : "is-empty") + '">' +
+          ilcEsc(b.short) + ' ' + (b.done ? "✓" : "—") + '</span>'
+      ).join("");
+
+      const reportHref = "report.html?user=" + encodeURIComponent(name);
+      const certHref = "certificate.html?name=" + encodeURIComponent(adminDisplayName(name)) +
+        "&m=" + encodeURIComponent(badges.m);
+      const actions =
+        '<div class="ud-actions">' +
+          '<a class="btn btn-secondary btn-sm" href="' + reportHref + '">查看个体报告 →</a>' +
+          (badges.all
+            ? '<a class="btn btn-primary btn-sm" href="' + certHref + '">查看奖状 →</a>'
+            : '<span class="ud-actions-note">集齐三枚勋章后可生成奖状</span>') +
+        '</div>';
+
+      const raw = {
+        name: name,
+        instruments: insts,
+        span: span
+      };
+      let rawText = "";
+      try { rawText = JSON.stringify(raw, null, 2); } catch (e) { rawText = "（记录无法序列化）"; }
+
+      const detail =
+        '<div class="ud-detail" id="' + idx + '-detail" hidden>' +
+          '<div class="ud-inst-list">' + instRows + '</div>' +
+          '<div class="ud-subhead">勋章点亮情况</div>' +
+          '<div class="ud-badges">' + badgeList + '</div>' +
+          actions +
+          '<details class="ud-raw"><summary>原始记录摘要</summary><pre>' + ilcEsc(rawText) + '</pre></details>' +
+        '</div>';
+
+      return '<div class="ud-item" data-user="' + ilcEsc(name) + '">' + summary + detail + '</div>';
+    }
+
+    /* 事件委托：点击摘要行切换单个用户展开态，互不影响；支持键盘（button 原生） */
+    (function bindUserDisclosure() {
+      document.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest(".ud-summary") : null;
+        if (!btn || !tableArea.contains(btn)) return;
+        const detail = document.getElementById(btn.getAttribute("aria-controls"));
+        if (!detail) return;
+        const willOpen = detail.hidden;
+        detail.hidden = !willOpen;
+        btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        const caret = btn.querySelector(".ud-caret");
+        if (caret) caret.textContent = willOpen ? "▾" : "▸";
+        const toggle = btn.querySelector(".ud-toggle");
+        if (toggle) toggle.textContent = willOpen ? "收起 ▴" : "展开详情 ▾";
+      });
+    })();
+
+    /* ===== 教师后台 ===== */
+    function renderDashboard() {
+      gateArea.style.display = "none";
+      dashboardArea.style.display = "";
+      const data = ilcLoadData();
+      const names = Object.keys(data.students).sort();
+      const ids = Object.keys(ILC_INSTRUMENTS);
+      let totalDone = 0;
+      let totalSeconds = 0;
+      let totalIssues = 0;
+
+      names.forEach((name) => {
+        const student = data.students[name];
+        ids.forEach((id) => {
+          const inst = student.instruments[id] || {};
+          if (ilcInstrumentProgress(id, inst).overallDone) totalDone++;
+          totalSeconds += inst.seconds || 0;
+          totalIssues += ilcInstrumentIssues(inst).length;
+        });
+      });
+
+      const rate = names.length ? Math.round((totalDone / (names.length * ids.length)) * 100) : 0;
+      const avg = names.length ? Math.round(totalSeconds / names.length) : 0;
+
+      statsArea.innerHTML =
+        '<div class="summary-box"><div class="num">' + names.length + '</div><div class="label">登记用户数</div></div>' +
+        '<div class="summary-box"><div class="num">' + totalDone + '</div><div class="label">已完成学习人次</div></div>' +
+        '<div class="summary-box"><div class="num">' + rate + '%</div><div class="label">总体完成率</div></div>' +
+        '<div class="summary-box"><div class="num">' + totalIssues + '</div><div class="label">记录的操作问题</div></div>';
+
+      if (names.length === 0) {
+        tableArea.innerHTML = '<p style="color:var(--text-muted)">还没有任何学习登记记录。</p>';
+        document.getElementById("issues-overview-area").innerHTML = "";
+        overallReportArea.innerHTML = "";
+        if (dataCenterArea.style.display !== "none") renderDataCenter();
+        return;
+      }
+
+      /* 用户数据：默认全部折叠的摘要条目列表（点击某条仅展开该用户，互不影响） */
+      adminExpandSeq = 0;
+      const userItems = names.map((name) => adminUserItemHtml(name, data.students[name])).join("");
+      tableArea.innerHTML =
+        '<div class="ud-toolbar">' +
+          '<span class="ud-count">共 ' + names.length + ' 位参与者，点击任意一行展开 / 收起明细</span>' +
+        '</div>' +
+        '<div class="ud-list">' + userItems + '</div>';
+
+      /* 各仪器常见问题汇总（替代原来的逐关到达情况） */
+      document.getElementById("issues-overview-area").innerHTML =
+        '<h2 style="font-size:20px;margin:24px 0 16px">各仪器常见问题汇总</h2>' +
+        '<div class="issue-overview">' + ilcOverallIssuesHtml(data) + "</div>";
+
+      /* 总体报告（打印 / PDF 只输出这一块） */
+      const sec = ilcOverallReportSections();
+      overallReportArea.innerHTML =
+        '<div class="report-box"><h2>仪器学习总体报告</h2>' +
+        '<div class="report-meta">' + ilcEsc(sec.meta) + "</div>" + sec.body + "</div>";
+
+      if (dataCenterArea.style.display !== "none") renderDataCenter();
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", renderDashboard);
+    dataCenterBtn.addEventListener("click", () => toggleDataCenter());
+    document.getElementById("data-refresh-btn").addEventListener("click", renderDataCenter);
+    document.getElementById("overall-word-btn").addEventListener("click", () => {
+      ilcDownloadWord("仪器学习总体报告_" + new Date().toISOString().slice(0, 10), ilcBuildOverallReportHtml());
+    });
+    document.getElementById("overall-pdf-btn").addEventListener("click", () => window.print());
+    document.getElementById("change-pw-btn").addEventListener("click", () => {
+      const next = prompt("请输入新的教师口令（至少 4 位）：", "");
+      if (next === null) return;
+      const res = ilcChangeTeacherPassword(next.trim());
+      alert(res.ok ? "口令已修改。" : res.message);
+    });
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      ilcLogoutTeacher();
+      location.reload();
+    });
+
+    if (ilcIsTeacher()) {
+      document.getElementById("nav-admin").style.display = "";
+      document.getElementById("nav-report").style.display = "none";
+      renderDashboard();
+    } else {
+      renderGate();
+    }
+  </script>
+</body>
+</html>

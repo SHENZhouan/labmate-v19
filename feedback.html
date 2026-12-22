@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>活动体验反馈 · 仪器学习中心</title>
+  <link rel="stylesheet" href="style.css?v=20261219m">
+  <style>
+    body.feedback-page{margin:0;padding-top:65px;min-height:100vh;background:#f3f7f5;color:#203d33}
+    .feedback-header{position:fixed;top:0;left:0;right:0;z-index:20;padding:10px 16px;background:#f3f7f5;border-bottom:1px solid #dce9e3}
+    .feedback-back{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;background:white;border:1px solid #c7ded4;border-radius:12px;color:#236c53;text-decoration:none;font-weight:700;font-size:14px}
+    .feedback-main{max-width:1000px;margin:22px auto 48px;padding:0 20px}
+    .feedback-main h1{font-size:clamp(23px,4vw,30px);margin:0 0 8px}
+    .feedback-main p{line-height:1.65;color:#62766d;font-size:14px;margin:0 0 12px}
+    .feedback-frame{display:block;width:100%;height:calc(100dvh - 200px);min-height:660px;border:1px solid #d7e6de;border-radius:14px;background:#fff}
+    .feedback-fallback{margin-top:12px!important}.feedback-fallback a{color:#236c53;text-decoration:underline}
+    @media(max-width:600px){.feedback-header{padding:10px 12px}.feedback-main{padding:0 14px;margin:18px auto 32px}.feedback-frame{min-height:70vh;height:calc(100dvh - 200px)}}
+  </style>
+</head>
+<body class="feedback-page">
+  <header class="feedback-header"><a class="feedback-back" href="profile.html?from=home">← 返回我的学习主页</a></header>
+  <main class="feedback-main">
+    <h1>活动体验反馈</h1>
+    <p>请使用学习主页右上角显示的昵称填写。问卷由问卷星提供，需要联网。</p>
+    <iframe class="feedback-frame" id="feedback-frame" title="仪器学习中心体验反馈问卷" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="feedback-fallback">问卷没有显示？<a id="feedback-external" href="https://v.wjx.cn/vm/e6QZZ89.aspx" target="_blank" rel="noopener noreferrer">在新窗口打开问卷 ↗</a></p>
+  </main>
+  <script src="cert-data.js?v=20261219p"></script>
+  <script>
+    (function () {
+      var url = ilcFeedbackBuildUrl();
+      if (!url) {
+        document.getElementById('feedback-frame').hidden = true;
+        document.querySelector('.feedback-fallback').textContent = '问卷尚未配置，请联系活动组织者。';
+        return;
+      }
+      document.getElementById('feedback-frame').src = url;
+      document.getElementById('feedback-external').href = url;
+    })();
+  </script>
+</body>
+</html>

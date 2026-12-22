@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户实验报告 · 仪器学习中心</title>
+  <link rel="stylesheet" href="style.css?v=20261219j">
+</head>
+<body data-page="report">
+  <header class="site-header">
+    <div class="site-header-left">
+      <span class="ilc-back-slot"><a class="ilc-back" id="ilc-back" href="呈现.html">← 返回</a></span>
+      <div class="logo">仪器学习中心</div>
+    </div>
+    <nav>
+      <a href="report.html" id="nav-report" aria-current="page"><span id="nav-report-label">我的报告</span></a>
+      <a href="admin.html" id="nav-admin" style="display:none">用户报告中心</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-header no-print">
+      <h1 id="page-title">用户实验报告</h1>
+      <p class="subtitle" id="page-subtitle">汇总三个仪器模块的学习进展与练习问题，生成并导出正式报告（Word / PDF）。</p>
+    </div>
+
+    <div id="identity-area"></div>
+
+    <div class="toolbar no-print" id="toolbar-area" style="display:none">
+      <span id="who-label" style="font-size:14px;color:var(--text-muted)"></span>
+      <select id="student-select" class="select" style="display:none"></select>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="generate-btn">生成我的实验报告</button>
+      <button class="btn btn-secondary" id="word-btn">导出 Word</button>
+      <button class="btn" id="print-btn" style="display:none">打印 / 保存为 PDF</button>
+    </div>
+
+    <div id="progress-area" class="no-print"></div>
+    <div id="report-area"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 仪器学习中心 · 仅用于内部学习交流</p>
+  </footer>
+
+  <!-- 单仪器小报告弹窗 -->
+  <div class="modal-mask" id="report-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title">学习小报告</h2>
+        <button type="button" class="modal-close" id="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+  <!-- 总用时悬浮提示层 -->
+  <div class="ilc-tip" id="ilc-tip" role="tooltip"></div>
+
+  <script src="back-nav.js?v=20261219b"></script>
+  <script src="app.js?v=20261218b"></script>
+  <script>
+    const isTeacher = ilcIsTeacher();
+    /* 学生页：导航只留「我的报告」，教师入口隐藏 */
+    document.getElementById("nav-report").style.display = "";
+    document.getElementById("nav-admin").style.display = "none";
+    const identityArea = document.getElementById("identity-area");
+    const toolbarArea = document.getElementById("toolbar-area");
+    const whoLabel = document.getElementById("who-label");
+    const select = document.getElementById("student-select");
+    const progressArea = document.getElementById("progress-area");
+    const reportArea = document.getElementById("report-area");
+    const printBtn = document.getElementById("print-btn");
+
+    let currentName = "";
+
+    function showIdentityGate() {
+      identityArea.innerHTML =
+        '<div class="gate-card student">' +
+          "<h2>先登记学习身份</h2>" +
+          "<p>输入你的名字后，才能记录和查看自己的学习报告。</p>" +
+          '<div class="gate-form">' +
+            '<input type="text" id="gate-name" class="input" placeholder="输入你的名字">' +
+            '<button class="btn btn-primary" id="gate-btn">登记并查看</button>' +
+          "</div>" +
+        "</div>";
+      const enter = () => {
+        const name = String(document.getElementById("gate-name").value == null ? "" : document.getElementById("gate-name").value).trim();
+        if (name === "") { alert("请输入你的名字。"); return; }
+        ilcSetCurrentUser(name);
+        location.reload();
+      };
+      document.getElementById("gate-btn").addEventListener("click", enter);
+      document.getElementById("gate-name").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") enter();
+      });
+      toolbarArea.style.display = "none";
+    }
+
+    function setupStudent() {
+      const raw = ilcGetCurrentUser();
+      if (raw === null || raw === undefined || String(raw).trim() === "") { showIdentityGate(); return false; }
+      currentName = ilcDisplayName(raw);
+      identityArea.innerHTML = "";
+      whoLabel.innerHTML = "当前报告对象：<strong>" + ilcEsc(currentName) + "</strong>";
+      select.style.display = "none";
+      toolbarArea.style.display = "";
+      return true;
+    }
+
+    function setupTeacher() {
+      const data = ilcLoadData();
+      const names = Object.keys(data.students).sort();
+      select.innerHTML = "";
+      if (names.length === 0) {
+        select.innerHTML = '<option value="">（暂无登记记录）</option>';
+      } else {
+        names.forEach((n) => {
+          const opt = document.createElement("option");
+          opt.value = n;
+          opt.textContent = n;
+          select.appendChild(opt);
+        });
+      }
+      identityArea.innerHTML = "";
+      whoLabel.textContent = "选择用户：";
+      select.style.display = "";
+      toolbarArea.style.display = "";
+      currentName = select.value;
+      return names.length > 0;
+    }
+
+    function renderProgress(name) {
+      const data = ilcLoadData();
+      const student = data.students[name];
+      if (!student) {
+        progressArea.innerHTML = '<p style="color:var(--text-muted)">暂无该同学的学习记录。</p>';
+        return;
+      }
+      let doneCount = 0;
+      let totalSeconds = 0;
+      let issueCount = 0;
+
+      const rows = Object.keys(ILC_INSTRUMENTS).map((id) => {
+        const inst = student.instruments[id] || {};
+        const p = ilcInstrumentProgress(id, inst);
+        const list = ilcInstrumentIssues(inst);
+        if (p.overallDone) doneCount++;
+        totalSeconds += inst.seconds || 0;
+        issueCount += list.length;
+        const tipId = "tip-" + id;
+        const totalDur = ilcSessionTotalSeconds(inst);
+        return "<tr><td>" + ILC_INSTRUMENTS[id].name + "</td>" +
+          "<td>" + ilcProgressPlain(id, p) + "</td>" +
+          '<td><span class="dur-hover" data-tip="' + tipId + '" tabindex="0">' + ilcFormatDuration(totalDur) +
+          '<span class="dur-info" aria-hidden="true">i</span></span>' +
+          '<div class="tip-src" id="' + tipId + '" hidden>' + ilcSessionTooltipHtml(inst) + "</div></td>" +
+          "<td>" + (list.length ? list.length + " 条" : "—") + "</td>" +
+          '<td><button type="button" class="btn-mini" data-report="' + id + '">查看小报告</button></td></tr>';
+      }).join("");
+
+      progressArea.innerHTML =
+        '<div class="progress-summary">' +
+        '<div class="summary-box"><div class="num">' + doneCount + ' / 3</div><div class="label">已完成仪器数</div></div>' +
+        '<div class="summary-box"><div class="num">' + ilcFormatDuration(totalSeconds) + '</div><div class="label">累计学习时长</div></div>' +
+        '<div class="summary-box"><div class="num">' + issueCount + '</div><div class="label">记录的操作问题</div></div>' +
+        '</div>' +
+        '<table class="data-table"><thead><tr><th>仪器</th><th>进度</th><th>总用时</th><th>问题</th><th>操作</th></tr></thead><tbody>' +
+        rows + "</tbody></table>" +
+        '<p class="note">将鼠标移到「总用时」上，可查看这台仪器每一次学习的开始与结束时间（最近的在最上面）。</p>';
+
+      /* 绑定「查看小报告」按钮 */
+      progressArea.querySelectorAll("[data-report]").forEach((btn) => {
+        btn.addEventListener("click", () => openInstrumentReport(btn.getAttribute("data-report")));
+      });
+    }
+
+    /* 单仪器小报告弹窗 */
+    function openInstrumentReport(id) {
+      if (!currentName) return;
+      const label = (ILC_INSTRUMENTS[id] && ILC_INSTRUMENTS[id].name) || id;
+      document.getElementById("modal-title").textContent = label + " · 学习小报告";
+      document.getElementById("modal-body").innerHTML = ilcSingleInstrumentReportHtml(currentName, id);
+      const modal = document.getElementById("report-modal");
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+    }
+    function closeInstrumentReport() {
+      const modal = document.getElementById("report-modal");
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+    }
+
+    function generateReport(name) {
+      const sec = ilcPersonalReportSections(name);
+      reportArea.innerHTML =
+        '<div class="report-box"><h2>用户实验报告</h2>' +
+        '<div class="report-meta">' + ilcEsc(sec.meta) + "</div>" +
+        sec.body + "</div>";
+      printBtn.style.display = "";
+    }
+
+    select.addEventListener("change", () => {
+      currentName = select.value;
+      renderProgress(currentName);
+      reportArea.innerHTML = "";
+      printBtn.style.display = "none";
+    });
+    document.getElementById("generate-btn").addEventListener("click", () => {
+      if (!currentName) { alert("暂无可生成报告的登记记录。"); return; }
+      generateReport(currentName);
+    });
+    document.getElementById("word-btn").addEventListener("click", () => {
+      if (!currentName) { alert("暂无可导出的登记记录。"); return; }
+      ilcDownloadWord("用户实验报告_" + currentName, ilcBuildPersonalReportHtml(currentName));
+    });
+    printBtn.addEventListener("click", () => window.print());
+
+    /* 小报告弹窗：关闭按钮 / 点击遮罩 / Esc */
+    const reportModal = document.getElementById("report-modal");
+    document.getElementById("modal-close").addEventListener("click", closeInstrumentReport);
+    reportModal.addEventListener("click", (e) => { if (e.target === reportModal) closeInstrumentReport(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInstrumentReport(); });
+
+    /* 「总用时」悬浮提示：读取对应的会话模板，定位到鼠标附近 */
+    const tipEl = document.getElementById("ilc-tip");
+    function positionTip(x, y) {
+      const pad = 14;
+      const w = tipEl.offsetWidth;
+      const h = tipEl.offsetHeight;
+      let left = x + pad;
+      let top = y + pad;
+      if (left + w > window.innerWidth - 8) left = x - w - pad;
+      if (top + h > window.innerHeight - 8) top = y - h - pad;
+      tipEl.style.left = Math.max(8, left) + "px";
+      tipEl.style.top = Math.max(8, top) + "px";
+    }
+    document.addEventListener("mouseover", (e) => {
+      const hover = e.target.closest && e.target.closest(".dur-hover");
+      if (!hover) return;
+      const src = document.getElementById(hover.getAttribute("data-tip"));
+      if (!src) return;
+      tipEl.innerHTML = src.innerHTML;
+      tipEl.classList.add("show");
+      positionTip(e.clientX, e.clientY);
+    });
+    document.addEventListener("mousemove", (e) => {
+      if (tipEl.classList.contains("show") && e.target.closest && e.target.closest(".dur-hover")) {
+        positionTip(e.clientX, e.clientY);
+      }
+    });
+    document.addEventListener("mouseout", (e) => {
+      if (e.target.closest && e.target.closest(".dur-hover")) tipEl.classList.remove("show");
+    });
+    /* 键盘聚焦同样显示（无鼠标坐标时用元素位置定位） */
+    document.addEventListener("focusin", (e) => {
+      const hover = e.target.closest && e.target.closest(".dur-hover");
+      if (!hover) return;
+      const src = document.getElementById(hover.getAttribute("data-tip"));
+      if (!src) return;
+      tipEl.innerHTML = src.innerHTML;
+      tipEl.classList.add("show");
+      const r = hover.getBoundingClientRect();
+      positionTip(r.left + r.width / 2, r.bottom);
+    });
+    document.addEventListener("focusout", (e) => {
+      if (e.target.closest && e.target.closest(".dur-hover")) tipEl.classList.remove("show");
+    });
+
+    /* 管理员登录后：文案改为“用户报告” */
+    if (isTeacher) {
+      document.getElementById("nav-report-label").textContent = "用户报告";
+      document.getElementById("page-title").textContent = "用户实验报告";
+      document.getElementById("page-subtitle").textContent =
+        "选择用户，汇总其三个仪器模块的学习进展与练习问题，生成并导出正式报告（Word / PDF）。";
+      document.getElementById("generate-btn").textContent = "生成用户实验报告";
+    }
+
+    if (isTeacher) {
+      if (setupTeacher()) renderProgress(currentName);
+    } else if (setupStudent()) {
+      renderProgress(currentName);
+    }
+  </script>
+</body>
+</html>

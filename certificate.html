@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仪器学习闯关奖状 · 仪器学习中心</title>
+  <style>
+    :root{
+      --cert-bg:#eef3f1;
+      --cert-paper:#fffefb;
+      --cert-ink:#233330;
+      --cert-muted:#6c7f7b;
+      --cert-accent:#2f8f78;
+      --cert-accent-dark:#246e5d;
+      --cert-gold:#b98a2e;
+      --cert-line:#d8e6e1;
+      --cert-line-soft:#e9f1ee;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;max-width:100%}
+    body{
+      font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+      background:var(--cert-bg);
+      color:var(--cert-ink);
+      line-height:1.6;
+      padding:22px 14px 52px;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    /* ===== 顶部工具条：只放操作按钮，不属于证书纸面 ===== */
+    .cert-toolbar{
+      position:sticky;top:0;z-index:80;
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+      margin:-22px -14px 16px;padding:16px 28px;min-height:74px;
+      background:#ffffff;border-bottom:1px solid var(--cert-line);
+    }
+    .cert-toolbar .site-header-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .cert-toolbar .brand{font-weight:700;color:var(--cert-accent-dark);font-size:15px;letter-spacing:.5px;white-space:nowrap}
+    .cert-btns{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{
+      border:1px solid var(--cert-accent);background:var(--cert-accent);color:#fff;
+      padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer;text-decoration:none;
+      display:inline-flex;align-items:center;gap:6px;
+      transition:background .18s,transform .18s,box-shadow .18s;
+    }
+    .btn:hover{background:var(--cert-accent-dark);transform:translateY(-2px);box-shadow:0 6px 16px rgba(47,143,120,.22)}
+    .btn:focus-visible{outline:3px solid var(--cert-accent);outline-offset:2px}
+    .btn.ghost{background:#fff;color:var(--cert-accent-dark)}
+    .btn.ghost:hover{background:#eef8f4}
+
+    /* ===== 证书纸面 ===== */
+    .cert-paper{
+      position:relative;max-width:760px;margin:0 auto;
+      background:var(--cert-paper);
+      border:1px solid var(--cert-line);
+      border-radius:6px;
+      padding:44px 46px 34px;
+      text-align:center;
+      box-shadow:0 18px 44px rgba(35,51,48,.10);
+    }
+    /* 双线边框：内圈细线 */
+    .cert-paper::before{
+      content:"";position:absolute;inset:12px;
+      border:1.5px solid var(--cert-gold);border-radius:3px;
+      opacity:.75;pointer-events:none;
+    }
+    /* 角花：四角小装饰 */
+    .corner{position:absolute;width:26px;height:26px;pointer-events:none;opacity:.8}
+    .corner::before,.corner::after{content:"";position:absolute;background:var(--cert-gold)}
+    .corner::before{width:26px;height:1.5px;left:0;top:0}
+    .corner::after{width:1.5px;height:26px;left:0;top:0}
+    .corner.tl{top:12px;left:12px}
+    .corner.tr{top:12px;right:12px;transform:scaleX(-1)}
+    .corner.bl{bottom:12px;left:12px;transform:scaleY(-1)}
+    .corner.br{bottom:12px;right:12px;transform:scale(-1,-1)}
+
+    .cert-site{
+      position:relative;z-index:1;
+      font-size:15px;font-weight:700;letter-spacing:4px;color:var(--cert-accent-dark);
+      margin:2px 0 18px;
+    }
+    .cert-kicker{
+      position:relative;z-index:1;
+      font-size:11px;letter-spacing:5px;color:var(--cert-gold);font-weight:700;margin:0 0 8px;
+    }
+    .cert-title{
+      position:relative;z-index:1;
+      font-size:34px;font-weight:800;letter-spacing:6px;margin:0;color:var(--cert-ink);
+    }
+    .cert-title-rule{
+      position:relative;z-index:1;
+      width:150px;height:2px;margin:16px auto 0;
+      background:linear-gradient(90deg,transparent,var(--cert-gold),transparent);
+    }
+
+    .cert-winner{
+      position:relative;z-index:1;
+      font-size:17px;color:var(--cert-muted);margin:30px 0 4px;
+    }
+    .cert-winner strong{
+      display:inline-block;font-size:28px;color:var(--cert-accent-dark);font-weight:800;
+      padding:0 12px 4px;margin:0 6px;border-bottom:2px solid var(--cert-gold);
+    }
+    .cert-body{
+      position:relative;z-index:1;
+      font-size:16.5px;line-height:2.05;margin:22px auto 26px;max-width:560px;color:#3a4d49;
+    }
+    /* 「已完成三台仪器挑战」文案 + 三枚小徽章（作为一个居中整体块） */
+    .cert-achieve-block{
+      position:relative;z-index:1;
+      margin:0 0 30px;
+    }
+    .cert-achieve{
+      display:inline-block;font-size:14px;color:var(--cert-accent-dark);font-weight:700;
+      background:#f1f8f5;border:1px solid var(--cert-line);border-radius:999px;
+      padding:6px 18px;margin:0;
+    }
+    /* 三枚小徽章：内联 SVG 绘制，统一圆形金边 + 主色图案，横向居中、克制装饰 */
+    .cert-mini-badges{
+      display:flex;justify-content:center;align-items:flex-start;
+      gap:10px;margin-top:12px;
+    }
+    .mini-badge{
+      display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;
+    }
+    .mini-badge-svg{
+      width:40px;height:40px;display:block;
+      filter:drop-shadow(0 1px 1px rgba(35,51,48,.10));
+    }
+    /* 三枚徽章分别用 黄 / 蓝 / 橙 区分，变量由每个 .mini-badge[data-idx] 注入 */
+    .mini-badge[data-idx="0"] .mini-badge-svg{--b-bg:#fff7e6;--b-line:#d98a08;--b-dot:#e69a10;--b-gold:#f0a92b}
+    .mini-badge[data-idx="1"] .mini-badge-svg{--b-bg:#eef6ff;--b-line:#2b7ed0;--b-dot:#3f91de;--b-gold:#6aa9e8}
+    .mini-badge[data-idx="2"] .mini-badge-svg{--b-bg:#fff2ea;--b-line:#dd6b30;--b-dot:#e87f42;--b-gold:#f09a5c}
+    .mini-badge-svg .mb-ring{fill:var(--b-bg,#f7fdfa);stroke:var(--b-gold,#d9a72e);stroke-width:1.7}
+    .mini-badge-svg .mb-line{fill:none;stroke:var(--b-line,#1fa07a);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .mini-badge-svg .mb-gold{fill:none;stroke:var(--b-gold,#d9a72e);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    .mini-badge-svg .mb-dot{fill:var(--b-line,#2fb894)}
+    .mini-badge-svg .mb-gold-fill{fill:var(--b-gold,#d9a72e)}
+    .mini-badge-name{font-size:10px;color:var(--cert-muted);line-height:1;white-space:nowrap}
+    /* 未点亮：灰化但不隐藏，保持整体宽度与文案一致 */
+    .mini-badge.is-locked{filter:grayscale(1);opacity:.4}
+
+    /* 落款 + 合成印章 */
+    .cert-sign-row{
+      position:relative;z-index:1;
+      display:flex;align-items:flex-end;justify-content:space-between;
+      gap:24px;text-align:left;margin-top:8px;
+    }
+    .cert-sign-meta{font-size:13px;color:var(--cert-muted);line-height:2}
+    .cert-sign-meta b{color:var(--cert-ink);font-weight:700;word-break:break-all}
+    .cert-sign-unit{margin-top:10px;font-size:14px;color:var(--cert-muted)}
+    .cert-sign-unit b{display:block;font-size:17px;color:var(--cert-accent-dark);letter-spacing:2px}
+
+    /* 合成认证印章：SVG 绘制，带一点盖章的倾斜与半透明 */
+    .cert-seal{
+      position:relative;flex:0 0 auto;width:132px;height:132px;
+      transform:rotate(-11deg);opacity:.92;
+    }
+    .cert-seal svg{width:100%;height:100%;display:block}
+    .cert-seal.is-locked{filter:grayscale(1);opacity:.35}
+
+    .action-tip{
+      display:none;max-width:760px;margin:12px auto 0;text-align:center;
+      font-size:13px;color:var(--cert-muted);
+    }
+    .cert-foot{text-align:center;font-size:11.5px;color:#93a5a0;margin-top:16px}
+
+    @media (max-width:600px){
+      body{padding:14px 10px 40px}
+      .cert-toolbar{margin:-14px -10px 12px;padding:12px 16px;min-height:64px}
+      .cert-toolbar .brand{font-size:13.5px;letter-spacing:0}
+      .cert-btns{width:100%;justify-content:flex-start}
+      .cert-paper{padding:32px 22px 26px}
+      .cert-paper::before{inset:9px}
+      .cert-site{font-size:13px;letter-spacing:3px;margin-bottom:14px}
+      .cert-title{font-size:24px;letter-spacing:3px}
+      .cert-winner{font-size:15px;margin-top:24px}
+      .cert-winner strong{font-size:23px}
+      .cert-body{font-size:15px;line-height:1.95;margin:18px auto 22px}
+      .cert-achieve-block{margin-bottom:24px}
+      .cert-achieve{font-size:12.5px;padding:5px 14px}
+      .cert-mini-badges{gap:9px;margin-top:10px}
+      .mini-badge-svg{width:40px;height:40px}
+      .mini-badge-name{font-size:9.5px}
+      .cert-sign-row{align-items:center;gap:10px}
+      .cert-sign-meta{font-size:11.5px}
+      .cert-sign-unit b{font-size:14px}
+      .cert-seal{width:92px;height:92px}
+      .corner{width:20px;height:20px}
+      .corner::before{width:20px} .corner::after{height:20px}
+    }
+  </style>
+</head>
+<body data-page="certificate">
+  <header class="cert-toolbar">
+    <div class="site-header-left">
+      <span class="ilc-back-slot"><a class="ilc-back" id="ilc-back" href="呈现.html">← 返回</a></span>
+      <span class="brand">🏅 仪器学习中心 · 闯关奖状</span>
+    </div>
+    <div class="cert-btns">
+      <button type="button" class="btn ghost" id="btn-switch-tpl">🔄 换个模板</button>
+      <button type="button" class="btn ghost" id="btn-save">💾 保存 / 打印</button>
+    </div>
+  </header>
+
+  <section class="cert-paper" aria-label="奖状内容">
+    <span class="corner tl" aria-hidden="true"></span>
+    <span class="corner tr" aria-hidden="true"></span>
+    <span class="corner bl" aria-hidden="true"></span>
+    <span class="corner br" aria-hidden="true"></span>
+
+    <div class="cert-site">仪器学习中心</div>
+    <p class="cert-kicker" id="cert-kicker">CERTIFICATE OF ACHIEVEMENT</p>
+    <h1 class="cert-title">仪器学习闯关奖状</h1>
+    <div class="cert-title-rule" aria-hidden="true"></div>
+
+    <p class="cert-winner">兹授予 <strong id="cert-name">学习者</strong> 同学</p>
+    <p class="cert-body" id="cert-comment">恭喜你完成三项仪器闯关。</p>
+    <div class="cert-achieve-block">
+      <div class="cert-achieve">已完成三台仪器挑战</div>
+      <!-- 三枚小徽章：内联 SVG 绘制的三台设备，仅作文案注解的克制装饰，不抢合成印章主视觉；m 参数控制点亮 -->
+      <div class="cert-mini-badges" id="cert-mini-badges" role="img" aria-label="小型离心机、移液枪、PCR 仪三枚仪器徽章">
+        <!-- 离心机：中心轴 + 三臂转子 + 孔位 + 金色旋转弧，简约有动感 -->
+        <span class="mini-badge" data-idx="0" title="小型离心机徽章">
+          <svg class="mini-badge-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="24" cy="24" r="22" class="mb-ring"/>
+            <circle cx="24" cy="24" r="2.6" class="mb-dot"/>
+            <line x1="24" y1="24" x2="24" y2="14" class="mb-line"/>
+            <line x1="24" y1="24" x2="32.7" y2="29" class="mb-line"/>
+            <line x1="24" y1="24" x2="15.3" y2="29" class="mb-line"/>
+            <circle cx="24" cy="12.6" r="2" class="mb-line"/>
+            <circle cx="34" cy="29.8" r="2" class="mb-line"/>
+            <circle cx="14" cy="29.8" r="2" class="mb-line"/>
+            <path class="mb-gold" d="M 9 20 A 16 16 0 0 1 39 19" fill="none"/>
+            <path class="mb-gold" d="M 39 19 l -4 -0.6 M 39 19 l -0.6 -4" fill="none"/>
+          </svg>
+          <span class="mini-badge-name">离心机</span>
+        </span>
+        <!-- 移液枪：推钮 + 枪体 + 双刻度 + 锥形吸头 + 金色液滴 -->
+        <span class="mini-badge" data-idx="1" title="移液枪徽章">
+          <svg class="mini-badge-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="24" cy="24" r="22" class="mb-ring"/>
+            <rect x="20.5" y="9" width="7" height="4" rx="1.4" class="mb-line"/>
+            <path class="mb-line" d="M 19.5 13.5 L 28.5 13.5 L 27 29 L 21 29 Z" fill="none"/>
+            <line x1="21.2" y1="18" x2="26.2" y2="18" class="mb-gold"/>
+            <line x1="21.6" y1="21.5" x2="25.8" y2="21.5" class="mb-gold"/>
+            <path class="mb-line" d="M 22.4 29 L 25.6 29 L 24 36 Z" fill="none"/>
+            <circle cx="24" cy="39" r="1.8" class="mb-gold-fill"/>
+          </svg>
+          <span class="mini-badge-name">移液枪</span>
+        </span>
+        <!-- PCR 仪：主机 + 金色盖板线 + 指示灯 + 孔板点阵 + 温度循环曲线 -->
+        <span class="mini-badge" data-idx="2" title="PCR 仪徽章">
+          <svg class="mini-badge-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="24" cy="24" r="22" class="mb-ring"/>
+            <rect x="10.5" y="13" width="27" height="20" rx="2.5" class="mb-line"/>
+            <line x1="10.5" y1="19" x2="37.5" y2="19" class="mb-gold"/>
+            <circle cx="14.5" cy="16" r="1" class="mb-dot"/>
+            <circle cx="18" cy="16" r="1" class="mb-dot"/>
+            <circle cx="16" cy="24" r="1.3" class="mb-dot"/>
+            <circle cx="21.3" cy="24" r="1.3" class="mb-dot"/>
+            <circle cx="26.6" cy="24" r="1.3" class="mb-dot"/>
+            <circle cx="31.9" cy="24" r="1.3" class="mb-dot"/>
+            <path class="mb-gold" d="M 14 30 L 19 27 L 23.5 30.5 L 28 27 L 34 29.5" fill="none"/>
+          </svg>
+          <span class="mini-badge-name">PCR 仪</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="cert-sign-row">
+      <div class="cert-sign-meta">
+        <div>完成日期：<b id="cert-date">—</b></div>
+        <div>奖状编号：<b id="cert-id">—</b></div>
+        <div>勋章状态：<b id="cert-m">111</b></div>
+        <div class="cert-sign-unit"><span>颁发单位</span><b id="cert-site-name">仪器学习中心</b></div>
+      </div>
+      <!-- 三枚仪器勋章已合并为一枚正式认证印章（SVG 绘制，非图片、非三个小勋章） -->
+      <div class="cert-seal" id="cert-seal" role="img" aria-label="三器通关认证印章">
+        <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="sealArcTop" d="M 22,80 A 58,58 0 0 1 138,80" fill="none"/>
+            <path id="sealArcBottom" d="M 26,104 A 58,58 0 0 0 134,104" fill="none"/>
+          </defs>
+          <!-- 外圈双环 -->
+          <circle cx="80" cy="80" r="76" fill="none" stroke="#2f8f78" stroke-width="2.4"/>
+          <circle cx="80" cy="80" r="69" fill="none" stroke="#2f8f78" stroke-width="1"/>
+          <!-- 环上文字：站点名 + 认证 -->
+          <text fill="#2f8f78" font-size="10.5" font-weight="700" letter-spacing="2.2">
+            <textPath href="#sealArcTop" startOffset="50%" text-anchor="middle">仪器学习中心</textPath>
+          </text>
+          <text fill="#2f8f78" font-size="10" font-weight="700" letter-spacing="2">
+            <textPath href="#sealArcBottom" startOffset="50%" text-anchor="middle">三器通关认证</textPath>
+          </text>
+          <!-- 中心徽记 -->
+          <circle cx="80" cy="80" r="46" fill="#f3faf7" stroke="#2f8f78" stroke-width="1.2"/>
+          <circle cx="80" cy="80" r="41" fill="none" stroke="#b98a2e" stroke-width="1" stroke-dasharray="2.5 3"/>
+          <path d="M80 53 L86 71 L105 71 L90 82 L96 100 L80 89 L64 100 L70 82 L55 71 L74 71 Z"
+                fill="#2f8f78" opacity=".92"/>
+          <text x="80" y="126" text-anchor="middle" fill="#b98a2e" font-size="8.5" font-weight="700" letter-spacing="2">CERTIFIED</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <div class="action-tip" id="action-tip"></div>
+  <p class="cert-foot">本奖状由本机浏览器生成，仅用于仪器学习中心内部学习交流。</p>
+
+  <script src="back-nav.js?v=20261219b"></script>
+  <script src="cert-data.js?v=cert19"></script>
+  <script>
+    /* ---------- 读取 URL 参数（缺失用默认值；中文 decode） ---------- */
+    function getParams() {
+      const q = new URLSearchParams(location.hash.startsWith("#name=") ? location.hash.slice(1) : location.search);
+      const dec = (v, d) => v == null ? d : v;
+      let tpl = parseInt(q.get("tpl"), 10);
+      if (isNaN(tpl) || tpl < 0 || tpl >= ILC_CERT_TEMPLATES.length) tpl = 0;
+      const mRaw = dec(q.get("m"), "111");
+      const dateRaw = dec(q.get("date"), ilcCertToday());
+      const idRaw = dec(q.get("id"), "");
+      return {
+        /* 与首页同一套显示名逻辑：数字 0 / "0" / "123" 原样保留，仅真正空值兜底 */
+        name: ilcDisplayName(dec(q.get("name"), "")),
+        tpl: tpl,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : ilcCertToday(),
+        id: idRaw || ilcCertMakeId("cert"),
+        m: /^[01]{3}$/.test(mRaw) ? mRaw : "111"
+      };
+    }
+
+    let state = getParams();
+
+    /* ---------- 渲染奖状文字（正文一句话，不含勋章清单） ---------- */
+    function renderPaper() {
+      const t = ILC_CERT_TEMPLATES[state.tpl];
+      document.getElementById("cert-name").textContent = state.name;
+      document.getElementById("cert-comment").textContent = ilcCertRenderText(state.tpl, state.name);
+      document.getElementById("cert-kicker").textContent = t.sub || "CERTIFICATE OF ACHIEVEMENT";
+      document.getElementById("cert-date").textContent = state.date;
+      document.getElementById("cert-id").textContent = state.id;
+      document.getElementById("cert-m").textContent = state.m;
+      document.getElementById("cert-site-name").textContent = (typeof CERT_SITE_NAME !== "undefined") ? CERT_SITE_NAME : "仪器学习中心";
+      /* 印章：三枚全亮(111)才是正式认证印章，否则置灰，不伪造认证 */
+      const seal = document.getElementById("cert-seal");
+      if (seal) {
+        const certified = state.m === "111";
+        seal.classList.toggle("is-locked", !certified);
+        seal.setAttribute("aria-label", certified ? "三器通关认证印章（已认证）" : "认证印章（勋章未集齐，未认证）");
+      }
+      /* 三枚小徽章：按 m 的每一位点亮/灰化（离心机/移液枪/PCR），仅作注解装饰 */
+      document.querySelectorAll("#cert-mini-badges .mini-badge").forEach((el) => {
+        const i = parseInt(el.getAttribute("data-idx"), 10);
+        const lit = state.m.charAt(i) === "1";
+        el.classList.toggle("is-locked", !lit);
+      });
+      document.title = state.name + " 的仪器学习闯关奖状";
+    }
+
+    /* ---------- 同步地址栏 + 换模板（只改文案/参数，不动昵称与勋章） ---------- */
+    function syncUrl() {
+      const q = new URLSearchParams({
+        name: state.name, tpl: String(state.tpl), date: state.date, id: state.id, m: state.m
+      });
+      try { history.replaceState(null, "", location.pathname + "#" + q.toString()); } catch (e) {}
+    }
+
+    document.getElementById("btn-switch-tpl").addEventListener("click", () => {
+      state.tpl = (state.tpl + 1) % ILC_CERT_TEMPLATES.length;
+      renderPaper();
+      syncUrl();
+    });
+
+    /* 保存 / 打印提示：手机提示截图，电脑提示打印或截图；不引入外部库 */
+    document.getElementById("btn-save").addEventListener("click", () => {
+      const tip = document.getElementById("action-tip");
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      tip.style.display = "block";
+      tip.textContent = mobile
+        ? "📌 手机端：截图即可保存这张奖状。"
+        : "🖨️ 电脑端：可按 Ctrl+P 打印为 PDF，或对证书区域截图保存。";
+    });
+
+    renderPaper();
+  </script>
+</body>
+</html>

@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>移液枪顶部调档 · 交互建模（DOM / CSS 版）</title>
+<style>
+  /* ============================================================
+     移液枪顶部调档 —— 视觉与交互建模
+     技术栈：HTML + CSS + 原生 JS（单文件，零依赖）
+     结构参考：正面实物图（黄钮 / 螺纹旋钮 / 灰色指托 / 黑色刻度窗）
+     动作参考：手部调档视频（拇指垂直下压，刻度随之滚动）
+
+     三个档位对着视频里的三帧：
+       原位——黄钮在最高处，钮与旋钮之间露出一整段光滑白柱身；
+       一档——柱身被吞进旋钮，钮底正好压在旋钮口沿上（长行程）；
+       二档——钮再往下沉，只剩顶上一条黄边露在口沿外（短行程）。
+     ============================================================ */
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: #f6f4f1;
+    color: #23201d;
+    font: 14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 页面只放这一块枪顶，居中即可 */
+  .app {
+    min-height: 100vh; padding: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------------- 画布（舞台） ---------------- */
+  .stage-wrap {
+    position: relative; flex: 0 0 auto; overflow: hidden;
+    border-radius: 22px; background: #fff;
+    box-shadow: 0 1px 2px rgba(30, 26, 22, .06), 0 20px 46px -26px rgba(30, 26, 22, .45);
+  }
+  .stage {
+    position: absolute; top: 0; left: 50%; width: 360px; height: 800px;
+    transform-origin: top center; user-select: none;
+  }
+
+  /* 背景：浅色墙面 + 地面投影（模拟实物图的布光） */
+  .wall {
+    position: absolute; inset: 0;
+    background: radial-gradient(118% 90% at 46% 22%, #fdfbf8 0%, #f4efe8 46%, #e8e1d7 100%);
+  }
+  .floor {
+    position: absolute; left: 50%; bottom: 44px; width: 260px; height: 34px;
+    transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(110, 100, 90, .16), rgba(110, 100, 90, 0) 72%);
+    filter: blur(3px);
+  }
+
+  /* ---------------- 枪体总成 ---------------- */
+  .device { position: absolute; left: 116px; top: 0; width: 222px; margin-left: -111px; height: 800px; }
+
+  /* 柱塞总成：黄钮 + 白色柱身，整体上下平移（下压 / 提拉） */
+  .plunger { position: absolute; left: 0; right: 0; top: 0; height: 360px; will-change: transform; }
+
+  /* 白色柱身（下端藏在螺纹旋钮后面，不会露出空隙） */
+  .shaft {
+    position: absolute; left: 50%; top: 56px; width: 84px; height: 212px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg,
+      #ded9d3 0%, #eae5e0 6%, #f6f4f1 16%, #fbfaf8 34%, #fdfcfb 50%,
+      #faf9f7 66%, #f3f0ec 82%, #e6e1db 93%, #d6d0c9 100%);
+    border-radius: 4px 4px 0 0;
+    box-shadow: inset -4px 0 6px -4px rgba(90, 82, 74, .22);
+  }
+  .shaft::before { /* 黄钮压在柱身上的投影 */
+    content: ""; position: absolute; left: 1px; right: 1px; top: 22px; height: 14px;
+    background: linear-gradient(180deg, rgba(96, 78, 48, .34), rgba(96, 78, 48, 0));
+    pointer-events: none;
+  }
+  .shaft::after { /* 柱身右侧极轻的一层收暗，避免一刀切 */
+    content: ""; position: absolute; right: 0; top: 0; width: 10px; bottom: 0;
+    background: linear-gradient(270deg, rgba(120, 110, 100, .12), rgba(120, 110, 100, 0));
+  }
+
+  /* 黄色平顶按钮 */
+  .cap {
+    position: absolute; left: 50%; top: 30px; width: 106px; height: 52px;
+    transform: translateX(-50%);
+    border-radius: 9px 9px 3px 3px;
+    background:
+      linear-gradient(90deg,
+        rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .10) 22%,
+        rgba(255, 255, 255, 0) 46%, rgba(150, 98, 0, .10) 78%, rgba(126, 80, 0, .22) 100%),
+      linear-gradient(180deg, #f7d750 0%, #f2c62e 16%, #eab916 56%, #e0ac0c 84%, #d29d06 100%);
+    box-shadow:
+      inset 0 -5px 8px -8px rgba(110, 68, 0, .5),
+      0 4px 7px -2px rgba(120, 88, 20, .24);
+  }
+  .cap::before { /* 顶面：一点点俯视的椭圆面，钮才有厚度 */
+    content: ""; position: absolute; left: 4px; right: 4px; top: -1px; height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(72% 120% at 50% 22%,
+      rgba(255, 246, 196, .85) 0%, rgba(255, 238, 160, .40) 46%, rgba(255, 236, 150, 0) 76%);
+  }
+  .cap::after { /* 顶沿下方一道极细的暗线，做出"盖沿压在筒身上"的分层 */
+    content: ""; position: absolute; left: 1px; right: 1px; top: 12px; height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(150, 96, 0, .16), rgba(150, 96, 0, 0));
+  }
+
+  /* 拖拽热区：盖住黄钮上端，比按钮本身略大，好按 */
+  .hot {
+    position: absolute; left: 50%; margin-left: -75px; top: 12px;
+    width: 150px; height: 84px;
+    cursor: grab; touch-action: none; z-index: 6;
+    will-change: transform;
+  }
+  .hot.grabbing { cursor: grabbing; }
+
+  /* 父页面下发 hint 时：黄钮周围一圈克制的呼吸光圈 */
+  .hint-halo {
+    /* 比黄钮外扩一圈（红框位置），边框加粗；它是 plunger 子元素，随按钮一起压下 */
+    position: absolute; left: 50%; top: 17px; width: 146px; height: 78px;
+    margin-left: -73px; border-radius: 16px;
+    border: 4px solid rgba(139,92,246,.92);
+    box-shadow: 0 0 12px rgba(139,92,246,.5);
+    pointer-events: none; z-index: 5; opacity: 0; transition: opacity .25s;
+  }
+  .hint-halo.on { animation: hintPulse 1.1s ease-in-out infinite; }
+  @keyframes hintPulse { 0%,100% { opacity:.42; transform:scale(1); } 50% { opacity:.95; transform:scale(1.10); } }
+  @media (prefers-reduced-motion:reduce) { .hint-halo.on { animation:none; opacity:.7; } }
+
+  /* 螺纹旋钮（白色竖纹） */
+  .collar {
+    position: absolute; left: 50%; top: 188px; width: 158px; height: 80px;
+    transform: translateX(-50%);
+    border-radius: 13px 13px 4px 4px;
+    background:
+      /* ① 顶部光滑口沿带（纹路从下面才开始） */
+      linear-gradient(180deg,
+        #fbf9f6 0px, #faf8f5 3px, rgba(250, 248, 245, .72) 7px, rgba(250, 248, 245, 0) 13px),
+      /* ② 细密竖纹 */
+      repeating-linear-gradient(90deg,
+        #fdfcfa 0 2.1px,
+        #d0cac3 2.1px 3.4px,
+        #f5f2ee 3.4px 5.0px),
+      /* ③ 柱面的左右明暗 */
+      linear-gradient(90deg,
+        rgba(112, 102, 92, .20) 0%, rgba(255, 255, 255, .5) 9%,
+        rgba(255, 255, 255, .8) 42%, rgba(255, 255, 255, .28) 74%,
+        rgba(100, 90, 80, .22) 97%),
+      /* ④ 竖向的上下明暗 */
+      linear-gradient(180deg, #fbf9f6 0%, #f2eeea 62%, #e6e1da 100%);
+    box-shadow:
+      inset 0 -12px 18px -12px rgba(88, 79, 70, .45),
+      0 4px 8px -2px rgba(88, 79, 70, .16);
+  }
+  .collar::before { /* 口沿顶面的一道细高光（只有 3px，不要做成白板） */
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    border-radius: 13px 13px 0 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0));
+  }
+  .collar::after { /* 口沿下的暗影：黄钮从这里沉进孔里 */
+    content: ""; position: absolute; left: 3px; right: 3px; top: 4px; height: 9px;
+    border-radius: 50% / 100%;
+    background: linear-gradient(180deg,
+      rgba(78, 66, 54, .22) 0%, rgba(78, 66, 54, .11) 46%, rgba(78, 66, 54, 0) 100%);
+  }
+
+  /* 旋钮与指托之间的深色细环（一条接缝，不要做成"香肠"） */
+  .gap {
+    position: absolute; left: 50%; top: 264px; width: 168px; height: 15px;
+    transform: translateX(-50%); border-radius: 4px;
+    background: linear-gradient(180deg, #c5c0b9 0%, #aaa49d 34%, #8f8982 100%);
+    box-shadow:
+      inset 0 2px 3px -1px rgba(70, 62, 54, .45),
+      inset 0 -2px 3px -2px rgba(255, 255, 255, .5);
+  }
+
+  /* 灰色指托：上沿有一圈圆润翻边，正面略鼓，右侧收暗（对应实物布光） */
+  .rest {
+    position: absolute; left: 50%; top: 276px; width: 222px; height: 212px;
+    transform: translateX(-50%);
+    border-radius: 42px 42px 10px 10px;
+    background: linear-gradient(90deg,
+      #a7a39f 0%, #bdb9b5 15%, #b7b3af 43%, #a7a39f 71%, #8b8783 100%);
+    box-shadow:
+      inset 0 -16px 24px -16px rgba(45, 40, 35, .6),
+      inset -8px 0 14px -10px rgba(50, 45, 40, .35),
+      0 12px 24px -10px rgba(70, 60, 50, .3);
+  }
+  .rest::before { /* 顶部翻边（略微凸起、受光更亮的一层） */
+    content: ""; position: absolute; left: 1px; right: 1px; top: 0; height: 24px;
+    border-radius: 42px 42px 10px 10px;
+    background: linear-gradient(180deg, #cbc7c2 0%, #c0bcb7 52%, rgba(176, 172, 167, 0) 100%);
+  }
+
+  /* 白色枪身 + 正面黑色刻度窗 */
+  .barrel {
+    position: absolute; left: 50%; top: 488px; width: 190px; height: 312px;
+    transform: translateX(-50%);
+    border-radius: 10px 10px 6px 6px;
+    background: linear-gradient(90deg,
+      #ded9d3 0%, #fbfaf8 10%, #fff 40%, #f9f7f4 68%, #eae5df 88%, #d7d2cc 100%);
+    box-shadow:
+      inset 0 9px 14px -11px rgba(80, 70, 60, .6),
+      0 12px 26px -14px rgba(70, 60, 50, .35);
+  }
+
+  .win {
+    position: absolute; left: 50%; top: 48px; width: 92px; height: 162px;
+    transform: translateX(-50%);
+    border-radius: 10px; overflow: hidden; background: #100f0e;
+    box-shadow:
+      inset 0 7px 16px rgba(0, 0, 0, .95),
+      inset 0 -7px 16px rgba(0, 0, 0, .9),
+      0 0 0 7px #fbfaf8,
+      0 0 0 8px rgba(0, 0, 0, .06);
+  }
+
+  /* 三位数滚筒：每格一个竖排数字，数字按实物旋转 90° */
+  .drum { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(3, 1fr); }
+  .cell { position: relative; overflow: hidden; }
+  .cell + .cell { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+  .strip { position: absolute; left: 0; right: 0; top: 0; transition: transform .07s linear; }
+  .ch {
+    height: 54px; display: grid; place-items: center;
+    font: 500 31px/1 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #f5f3ef; transform: rotate(-90deg);
+  }
+
+  /* 枪身下方黄色装饰环 + 量程标注 */
+  .band {
+    position: absolute; left: 0; right: 0; top: 218px; height: 32px;
+    background: linear-gradient(180deg, #f9d342 0%, #f2c024 40%, #e0a80c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(160, 110, 0, .3);
+  }
+  .vol {
+    position: absolute; left: 0; right: 0; top: 256px; text-align: center;
+    font: 500 15px/1 -apple-system, "Segoe UI", sans-serif;
+    color: #6d6a66; letter-spacing: .4px;
+  }
+
+  /* ---------------- 右侧档位标尺 ---------------- */
+  .row {
+    position: absolute; left: 210px; right: 8px; top: 0;
+    display: flex; align-items: center; gap: 9px; transform: translateY(-50%);
+    transition: opacity .12s;
+  }
+  .row .line {
+    /* 线向左多长出一截（伸到枪身右缘上），右端不动：
+       负 margin 正好抵消多出来的宽度，所以圆点和文字标签都留在原位 */
+    flex: 0 0 calc(86px + var(--ext, 22px));
+    margin-left: calc(-1 * var(--ext, 22px));
+    height: 0; border-top: 2px dashed var(--c);
+    opacity: .55; transition: opacity .15s, border-top-width .15s;
+  }
+  .row .pin {
+    position: relative; z-index: 1;   /* 线从圆点下穿过，圆点要压在线上面 */
+    width: 7px; height: 7px; border-radius: 50%; background: var(--c);
+    opacity: 0; transform: scale(.5); transition: opacity .18s, transform .18s;
+  }
+  .row.done .pin { opacity: 1; transform: scale(1); }
+  .row .tag {
+    font-size: 12.5px; font-weight: 600; color: var(--c); opacity: .7;
+    white-space: nowrap; transition: opacity .15s, transform .15s;
+  }
+  .row.on .line { opacity: 1; border-top-width: 2.5px; }
+  .row.on .tag { opacity: 1; transform: scale(1.06); }
+  .row.done .line { opacity: .95; }
+
+  /* ---------------- 锁定闪光环（不在计时过程中显示，只在锁定瞬间亮一下） -------- */
+  .prog {
+    position: absolute; left: 0; top: 0; width: 132px; height: 132px;
+    margin: -66px 0 0 -66px; overflow: visible; pointer-events: none;
+  }
+  .prog .ring {
+    fill: none; stroke: var(--rc, #1a7ec4); stroke-width: 4;
+    transform-box: fill-box; transform-origin: center;
+    opacity: 0;                                  /* 平时完全隐藏，靠 JS 动画点亮 */
+    filter: drop-shadow(0 0 5px var(--rc, #1a7ec4));
+  }
+
+  /* ---------------- 锁定痕迹（cloneNode 副本） ---------------- */
+  .ghosts { position: absolute; left: 0; right: 0; top: 0; height: 800px; pointer-events: none; }
+  /* 痕迹是 cloneNode 副本，但只露出最上面 8px —— 变成一条"锁定刻线"，
+     既不挡当前按钮，也不会从柱身两侧漏出边 */
+  .ghost {
+    position: absolute; left: 50%; width: 86px; margin-left: -43px;
+    height: 7px; overflow: hidden;
+    opacity: 0;                     /* 实际透明度由 render() 按"离当前档位多远"算 */
+    transition: opacity .16s ease-out;   /* 上提擦痕时淡出，不要"啪"一下消失 */
+  }
+  .ghost .cap { top: 0 !important; filter: saturate(.7) blur(.3px); }
+
+  /* ============================================================
+     嵌入模式（?embed=1）：作为闯关页第 3/4 关「枪顶放大」小窗使用
+     —— 去掉页面留白/阴影/圆角，按容器宽度铺满；标尺文字放大一档，
+        因为小窗只有 200 多像素宽，12.5px 的字缩完就看不清了。
+     ============================================================ */
+  html.gz-embed, html.gz-embed body { height: 100%; background: #f7f5f2; overflow: hidden; }
+  html.gz-embed .app { min-height: 0; height: 100%; padding: 0; display: block; }
+  html.gz-embed .stage-wrap {
+    width: 100% !important; height: 100% !important;
+    border-radius: 0; box-shadow: none;
+  }
+  html.gz-embed .row { left: 196px !important; right: 2px !important; gap: 7px; }
+  html.gz-embed .row .line { flex-basis: calc(66px + var(--ext, 48px)) !important; border-top-width: 3px; }
+  html.gz-embed .row .pin { width: 9px; height: 9px; }
+  html.gz-embed .row .tag { font-size: 19px; }
+  html.gz-embed .row.on .line { border-top-width: 3.5px; }
+</style>
+<script>
+  /* 进入嵌入模式要赶在首次绘制之前，否则会闪一下整页样式 */
+  if (new URLSearchParams(location.search).has("embed")) {
+    document.documentElement.classList.add("gz-embed");
+  }
+</script>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 画布：只保留枪顶这一段（黄钮 → 指托上沿） ============ -->
+  <section class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <div class="wall"></div>
+        <div class="floor"></div>
+
+        <!-- 枪体 -->
+        <div class="device">
+          <div class="plunger" id="plunger">
+            <div class="shaft"></div>
+            <div class="cap" id="cap"></div>
+            <div class="hint-halo" id="hintHalo"></div>
+          </div>
+
+          <!-- 锁定痕迹层：压在柱身上面、旋钮下面（沉进孔里的痕迹会被口沿挡住） -->
+          <div class="ghosts" id="ghosts"></div>
+
+          <div class="collar"></div>
+          <div class="gap"></div>
+          <div class="rest"></div>
+          <div class="barrel">
+            <div class="win"><div class="drum" id="drum"></div></div>
+            <div class="band"></div>
+            <div class="vol">2 - 20 µL</div>
+          </div>
+
+          <!-- 拖拽热区：单独一层压在枪体最上面，钮沉进去后仍能抓住 -->
+          <div class="hot" id="hot"></div>
+        </div>
+
+        <!-- 档位标尺（三条虚线，JS 按 CONFIG 生成） -->
+        <div id="ruler"></div>
+
+        <!-- 锁定闪光环：平时不可见，锁定成功时整圈亮一下 -->
+        <svg class="prog" id="prog" viewBox="-66 -66 132 132">
+          <circle class="ring" id="lockRing" r="57"></circle>
+        </svg>
+      </div>
+  </section>
+</div>
+
+<script>
+/* ==================================================================
+   移液枪顶部调档 · 交互建模
+   ------------------------------------------------------------------
+   坐标系统：stage 的设计尺寸 400 × 800（CSS px），实际显示用 transform
+   缩放适配窗口；所有纵向位置都用「设计坐标」，指针位移需除以 SCALE。
+
+   交互流程（对应正文注释标记）：
+       ① 拖拽阶段  →  ② 磁吸判断  →  ③ 停留计时(0.2s，无过程特效)
+                                   →  ④ 确认 + 整圈闪一下 + 复制节点(cloneNode)
+                                   →  ⑤ 刻度联动
+
+   实现思路（约 130 字）：
+     黄钮与柱身合成一个「柱塞组」，纵向位移由 S.y 统一驱动；指针位移换算到
+     设计坐标后，先做 ±15px 磁吸判断，命中就起 0.2s 计时（过程无特效），期间
+     移出即中断；计满则精确落位、整圈光环闪一下、播 Web Audio 咔哒，并把黄钮
+     cloneNode 一份留在确认点当痕迹（垫在枪体下层，不挡当前按钮）；读数由位置
+     分段插值得到三位数字，直接驱动滚筒 translateY。
+   画面只用 CROP_H 保留枪顶这一段（黄钮 → 指托上沿），下面的枪身留在 DOM 里
+   但被 stage-wrap 裁掉，交互逻辑一行没动。
+   ================================================================== */
+
+/* ==================================================================
+   ① 参数配置区 CONFIG
+   ================================================================== */
+const CONFIG = {
+  /* 三个档位：y = 黄钮「顶面」在设计坐标里的纵坐标（上压下提就是改这个值）
+     v   = 该档位对应的刻度窗读数（三位数字拼成的整数，200 → 2.00 µL）
+     sink= 相对原位的下沉量，仅用于说明，实际以 y 为准
+     注：旋钮口沿在 y=188，钮高 52。一档是"钮底刚压到口沿"（长行程 105），
+         二档是"钮再沉 46，只露一条边"（短行程），所以两段行程并不相等。 */
+  GEARS: [
+    { id: "rest", name: "原位", color: "#a96608", y: 30,  v: 200, sink: 0   },
+    { id: "g1",   name: "一档", color: "#1a7ec4", y: 135, v: 150, sink: 105 },
+    { id: "g2",   name: "二档", color: "#15805a", y: 174, v: 0,   sink: 144 }
+  ],
+
+  SNAP_PX: 15,        // 磁吸半径（屏幕像素）：指针离虚线这么近就被吸住
+  DWELL_MS: 200,      // 停留确认时长（毫秒）：满 0.2s 才锁定档位
+  SNAP_PULL: 0.55,    // 磁吸吸附强度（0~1，越大越"粘"）
+
+  GHOST_MAX: 3,       // 同时保留几个锁定痕迹（cloneNode 副本）——留 3 个能看出调档轨迹
+  GHOST_OPACITY: 0.55,// 痕迹刻线的不透明度（只露顶上 7px，可以浓一点）
+
+  RETURN_MS: 160,     // 松手后未确认时，回到上一档位的时长
+  DRUM_CELL_H: 54,    // 单个数字格的高度（与 CSS 里 162/3 一致）
+
+  RULER_EXTEND: 48,   // 三条虚线的延长量（px，只往枪身方向长，圆点/标签位置不动）
+  LOCK_FLASH_MS: 520, // 锁定闪光环亮一下的时长
+
+  CROP_H: 392,        // 裁剪高度：画面只保留「黄钮 → 指托上沿」这一段（设计坐标）
+
+  CLICK_HZ: 1500      // "咔哒"反馈的基频
+};
+
+/* ---------------- 基础工具 ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+const STAGE_W = 360, STAGE_H = 800;   // 舞台设计尺寸
+const CROP_H  = CONFIG.CROP_H;        // 只显示舞台顶部这么多（枪顶调档区）
+const CX = 116;                       // 枪身中轴在设计坐标里的 x
+const RIM_Y = 188;                    // 旋钮口沿在设计坐标里的 y（痕迹只在这之上显形）
+const CAP_H = 52;                     // 黄钮高度（痕迹要落在钮底以下才显形）
+
+/* 嵌入模式：被闯关页当成小窗 iframe 使用时，只按容器宽度缩放、不吃窗口高度 */
+const EMBED = new URLSearchParams(location.search).has("embed");
+/* 当前可用档位：第 3 关只有 0/1，第 4 关 0/1/2（由父页面下发） */
+let ALLOWED = [0, 1, 2];
+let Y_MIN = CONFIG.GEARS[0].y;        // 可拖范围（随可用档位变化）
+let Y_MAX = CONFIG.GEARS[2].y;
+
+/* ---------------- 元素引用 ---------------- */
+const stage   = $("#stage");
+const wrap    = $("#stageWrap");
+const plunger = $("#plunger");
+const cap     = $("#cap");
+const hot     = $("#hot");
+const hintHalo= $("#hintHalo");
+const ghosts  = $("#ghosts");
+const prog    = $("#prog");
+const lockRing= $("#lockRing");
+const ruler   = $("#ruler");
+const gearName= $("#gearName");   // 面板已裁掉，以下三个可能为 null（用到前都判空）
+const readout = $("#readout");
+const dwellTxt= $("#dwellTxt");
+const setStatus = t => { if (dwellTxt) dwellTxt.textContent = t; };
+
+/* ---------------- 运行时状态 ---------------- */
+const S = {
+  y: CONFIG.GEARS[0].y,   // 黄钮顶面当前纵坐标
+  confirmed: 0,           // 已确认的档位下标
+  pending: null,          // 正在停留计时的档位下标
+  dragging: false,
+  startClientY: 0,
+  startY: 0,
+  dwellTimer: 0,          // 停留计时的 setTimeout 句柄
+  returnRaf: 0,
+  blocked: null,          // 刚被父页面拒绝的档位（离开吸附区后解除）
+  need: null,             // 关卡还在等哪一档的“动作”（如吹完残液后等复位），null = 没有
+  hint: false,            // 父页面要求给黄钮加拖动指引光圈
+  pid: null
+};
+let SCALE = 1;            // 舞台缩放比（指针位移换算要用）
+function setHint(on) {
+  S.hint = !!on && new URLSearchParams(location.search).get("practice") !== "1";
+  if (hintHalo) hintHalo.classList.toggle("on", S.hint && !S.dragging);
+}
+
+/* ==================================================================
+   舞台自适应缩放：只显示枪顶这一段（CROP_H 以内），尽量放大
+   ================================================================== */
+function fitStage() {
+  if (EMBED) {
+    /* 小窗里：正常情况下宽度说了算（父页面用 aspect-ratio 保证正好 392/360）；
+       窗口被压得比这个比例更扁时（窄屏 / 舞台太矮），再按高度收一次，避免枪顶图被裁 */
+    const w = wrap.parentElement.clientWidth || document.documentElement.clientWidth;
+    const h = wrap.parentElement.clientHeight || 0;
+    SCALE = h > 0 ? Math.min(w / STAGE_W, h / CROP_H) : w / STAGE_W;
+    stage.style.transform = `translateX(-50%) scale(${SCALE})`;
+    return;
+  }
+  const availH = Math.max(300, window.innerHeight - 48);
+  const availW = Math.max(280, wrap.parentElement.clientWidth - 36);
+  SCALE = Math.min(availW / STAGE_W, availH / CROP_H, 1.7);
+  wrap.style.width  = Math.round(STAGE_W * SCALE) + "px";
+  wrap.style.height = Math.round(CROP_H * SCALE) + "px";   // 舞台本身仍 800 高，下面被裁掉
+  stage.style.transform = `translateX(-50%) scale(${SCALE})`;
+}
+window.addEventListener("resize", fitStage);
+
+/* ==================================================================
+   构建：刻度窗滚筒 + 右侧标尺 + 参数表
+   ================================================================== */
+function buildDrum() {
+  const drum = $("#drum");
+  drum.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    const strip = document.createElement("div");
+    strip.className = "strip";
+    // 0~9 两遍，滚动时不会出现空白
+    for (let n = 0; n < 20; n++) {
+      const ch = document.createElement("div");
+      ch.className = "ch";
+      ch.textContent = String(n % 10);
+      strip.appendChild(ch);
+    }
+    cell.appendChild(strip);
+    drum.appendChild(cell);
+  }
+}
+
+function buildRuler() {
+  ruler.innerHTML = "";
+  CONFIG.GEARS.forEach((g, i) => {
+    if (!ALLOWED.includes(i)) return;   // 本关用不到的档位不画线（第 3 关没有二档）
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.idx = i;
+    row.style.top = g.y + "px";
+    row.style.setProperty("--c", g.color);
+    row.style.setProperty("--ext", CONFIG.RULER_EXTEND + "px");  // 线往枪身方向延长，圆点不动
+    row.innerHTML = `<i class="pin"></i><span class="line"></span><span class="tag">${g.name}</span>`;
+    ruler.appendChild(row);
+  });
+}
+
+/* 可用档位变了：重算可拖范围、重画标尺，并把当前档位收到范围内 */
+function applyAllowed(list) {
+  const next = (Array.isArray(list) ? list : []).filter(i => i >= 0 && i < CONFIG.GEARS.length);
+  ALLOWED = next.length ? next : [0];
+  const ys = ALLOWED.map(i => CONFIG.GEARS[i].y);
+  Y_MIN = Math.min(...ys);
+  Y_MAX = Math.max(...ys);
+  if (!ALLOWED.includes(S.confirmed)) S.confirmed = ALLOWED[0];
+  if (S.pending !== null && !ALLOWED.includes(S.pending)) S.pending = null;
+  S.y = clamp(S.y, Y_MIN, Y_MAX);
+  buildRuler();
+  render();
+}
+
+/* ==================================================================
+   ⑤ 刻度联动：由黄钮位置推出读数，再把三位数字刷到滚筒上
+   ================================================================== */
+function counterAt(y) {
+  const G = CONFIG.GEARS;
+  let v;
+  if (y <= G[1].y) {
+    const t = (y - G[0].y) / (G[1].y - G[0].y);
+    v = lerp(G[0].v, G[1].v, clamp(t, 0, 1));
+  } else {
+    const t = (y - G[1].y) / (G[2].y - G[1].y);
+    v = lerp(G[1].v, G[2].v, clamp(t, 0, 1));
+  }
+  return Math.round(v);
+}
+
+function paintCounter(v) {
+  const digits = String(Math.max(0, Math.min(999, v))).padStart(3, "0").split("");
+  const strips = document.querySelectorAll("#drum .strip");
+  strips.forEach((strip, i) => {
+    strip.style.transform = `translateY(${-Number(digits[i]) * CONFIG.DRUM_CELL_H}px)`;
+  });
+  if (readout) readout.textContent = (v / 100).toFixed(2) + " µL";
+}
+
+/* ==================================================================
+   渲染：一次把柱塞位移 / 进度环位置 / 刻度刷完
+   ================================================================== */
+function render() {
+  const dy = S.y - CONFIG.GEARS[0].y;
+  plunger.style.transform = `translateY(${dy}px)`;
+  hot.style.transform = `translateY(${dy}px)`;        // 热区跟着黄钮，沉下去也抓得住
+  prog.style.transform = `translate(${CX}px, ${S.y + 26}px)`;
+  paintCounter(counterAt(S.y));
+
+  // 痕迹只在"确有东西衬着"的地方显形：
+  //   痕迹必须落在当前黄钮之下、旋钮口沿之上的那段柱身上，否则藏起来（不然会浮在空中）
+  [...ghosts.children].forEach(box => {
+    if (box.dataset.gone === "1") return;                     // 已经在淡出，别再改回来
+    const gy = Number(box.dataset.y);
+    const below = clamp((gy - S.y - CAP_H - 4) / 14, 0, 1);  // 被当前的钮挡住就不显形
+    const above = clamp((RIM_Y - gy) / 5, 0, 1);             // 沉到口沿以下也藏起来
+
+    // 钮往上提、痕迹从钮底露出来了（≈8px）→ 提起来就算撤销，这条痕迹直接擦掉，
+    // 不然从最下档拉上来时柱身上会挂着几条黄带
+    if (below > 0.55) {
+      box.dataset.gone = "1";
+      box.style.opacity = "0";                               // CSS transition 负责淡出
+      setTimeout(() => box.remove(), 200);                   // 淡完再从 DOM 摘掉
+      return;
+    }
+    box.style.opacity = (below * above * CONFIG.GHOST_OPACITY).toFixed(3);
+  });
+
+  // 标尺高亮：正在停留的那一行加粗
+  [...ruler.children].forEach(row => {
+    const i = Number(row.dataset.idx);
+    row.classList.toggle("on", S.pending === i);
+    row.classList.toggle("done", S.confirmed === i && S.pending !== i);
+  });
+}
+
+/* ==================================================================
+   ② 磁吸判断：返回离 y 最近、且距离在 SNAP_PX 以内的档位
+   ================================================================== */
+function nearestGear(y) {
+  let best = null, bestPx = Infinity;
+  CONFIG.GEARS.forEach((g, i) => {
+    if (!ALLOWED.includes(i)) return;          // 本关不可用的档位不参与吸附
+    const px = Math.abs(g.y - y) * SCALE;     // 换算成屏幕像素比较
+    if (px < bestPx) { bestPx = px; best = i; }
+  });
+  return bestPx <= CONFIG.SNAP_PX ? best : null;
+}
+
+/* ==================================================================
+   ③ 停留计时：只计时，不画进度（0.2s 一到直接进入确认）
+   ================================================================== */
+function startDwell(idx) {
+  /* 已经锁在这一档就不用再确认——但 S.need 例外：
+     关卡可能因为别的判定把档位滑回了该档（比如第 4 关吹完残液后被打回复位），
+     而“复位”这个动作还没做，这时仍要停留确认一次。 */
+  if (idx === S.confirmed && idx !== S.need) { cancelDwell(); return; }
+  clearTimeout(S.dwellTimer);            // 避免上一段计时还在跑，出现双计时
+  S.pending = idx;
+  S.dwellTimer = setTimeout(() => confirmGear(idx), CONFIG.DWELL_MS);
+  setStatus("停留中…");
+  postToParent({ gz: "dwell", gear: idx });
+  render();
+}
+function cancelDwell() {
+  if (S.pending === null) return;
+  S.pending = null;
+  clearTimeout(S.dwellTimer);
+  setStatus("待操作");
+  postToParent({ gz: "dwell", gear: null });
+  render();
+}
+
+/* 锁定闪光：整圈亮一下再淡出（不是计时进度，只是"已锁定"的确认信号） */
+function flashLock(color) {
+  lockRing.style.setProperty("--rc", color);
+  lockRing.getAnimations().forEach(a => a.cancel());
+  lockRing.animate(
+    [
+      { transform: "scale(.84)", opacity: 0,   strokeWidth: 3 },
+      { transform: "scale(1)",   opacity: .95, strokeWidth: 4, offset: .3 },
+      { transform: "scale(1.08)", opacity: 0,  strokeWidth: 4 }
+    ],
+    { duration: CONFIG.LOCK_FLASH_MS, easing: "cubic-bezier(.2,.85,.3,1)", fill: "forwards" }
+  );
+}
+
+/* ==================================================================
+   ① 拖拽阶段
+   ================================================================== */
+hot.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  hot.setPointerCapture(e.pointerId);
+  hot.classList.add("grabbing");
+
+  cancelAnimationFrame(S.returnRaf);
+  S.dragging = true;
+  S.pid = e.pointerId;
+  S.startClientY = e.clientY;
+  S.startY = S.y;
+  cancelDwell();
+  /* 音效已按需求去除：不再解锁音频上下文 */
+  plunger.classList.add("press");
+  if (hintHalo) hintHalo.classList.remove("on");   // 开始拖动：光圈淡出
+  postToParent({ gz: "drag", on: true });   // 让父页面在拖拽期间别再挪小窗
+});
+
+window.addEventListener("pointermove", e => {
+  if (!S.dragging || e.pointerId !== S.pid) return;
+
+  // 指针位移换算成设计坐标
+  let y = S.startY + (e.clientY - S.startClientY) / SCALE;
+  y = clamp(y, Y_MIN, Y_MAX);
+
+  const hit0 = nearestGear(y);          // ② 磁吸判断
+  let hit = hit0;
+  if (hit !== null && hit === S.blocked) {
+    // 刚被父页面拒掉的档位：指针没离开吸附区之前不再重复尝试，免得一直弹错
+    hit = null;
+  } else if (hit !== S.blocked) {
+    S.blocked = null;                   // 指针挪到别的档位（或离开吸附区）就解除
+  }
+  if (hit !== null) {
+    // 吸附不是硬跳，而是按比例往虚线靠，保留"被吸住"的手感
+    y = y + (CONFIG.GEARS[hit].y - y) * CONFIG.SNAP_PULL;
+    if (S.pending !== hit) startDwell(hit);   // ③ 开始/重置 0.2s 计时
+  } else if (S.pending !== null) {
+    cancelDwell();                      // 移出磁吸区：中断计时
+  }
+
+  S.y = clamp(y, Y_MIN, Y_MAX);
+  render();
+});
+
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+
+function endDrag(e) {
+  if (!S.dragging) return;
+  if (e && S.pid !== null && e.pointerId !== S.pid) return;
+
+  S.dragging = false;
+  S.pid = null;
+  hot.classList.remove("grabbing");
+  plunger.classList.remove("press");
+  if (hintHalo) hintHalo.classList.toggle("on", S.hint);
+  cancelDwell();
+  easeBackToConfirmed();
+  postToParent({ gz: "drag", on: false });  // 松手：父页面可以把小窗贴回条件卡下沿
+}
+
+/* 未确认就松手：平滑滑回「上一确认档位」（不做弹跳动画） */
+function easeBackToConfirmed() {
+  const target = CONFIG.GEARS[S.confirmed].y;
+  const from = S.y;
+  if (Math.abs(from - target) < 0.4) { S.y = target; render(); return; }
+
+  const t0 = performance.now();
+  const step = () => {
+    const t = clamp((performance.now() - t0) / CONFIG.RETURN_MS, 0, 1);
+    S.y = lerp(from, target, easeOut(t));
+    render();
+    if (t < 1) S.returnRaf = requestAnimationFrame(step);
+  };
+  S.returnRaf = requestAnimationFrame(step);
+}
+
+/* ==================================================================
+   ④ 确认档位 + 节点复制（cloneNode 留痕）
+   ================================================================== */
+function confirmGear(idx) {
+  clearTimeout(S.dwellTimer);
+  S.pending = null;
+  S.confirmed = idx;
+  S.y = CONFIG.GEARS[idx].y;      // 精确落位，无回弹
+  setStatus("已锁定");
+
+  render();
+  flashLock(CONFIG.GEARS[idx].color);   // 整圈亮一下，表示已经锁在这个档位
+  /* 咔哒音效已按需求去除（吸液/排液不再有按钮变动声） */
+  addGhost(CONFIG.GEARS[idx]);     // 复制一份黄钮，留在原位当锁定痕迹
+  syncPanel();
+
+  // 交给父页面判定：真锁上了还是被拒（比如第 3 关在液面下就按一档）
+  postToParent({ gz: "lock", gear: idx });
+}
+
+/* 关键：cloneNode 复制当前黄钮节点，原节点继续参与后续拖拽 */
+function addGhost(gear) {
+  const clone = cap.cloneNode(true);   // ← 深拷贝，连伪元素样式一起继承
+  clone.removeAttribute("id");
+  clone.style.top = "0";               // 痕迹层内部自己定位
+  clone.style.left = "50%";            // 与枪身中轴对齐（.cap 自带 translateX(-50%)）
+
+  const box = document.createElement("div");
+  box.className = "ghost";
+  box.style.top = gear.y + "px";
+  box.dataset.y = gear.y;              // 记下痕迹所在的档位坐标
+  box.appendChild(clone);
+  ghosts.appendChild(box);
+
+  // 只保留最近 GHOST_MAX 个痕迹，避免叠成一团
+  while (ghosts.children.length > CONFIG.GHOST_MAX) {
+    ghosts.firstElementChild.remove();
+  }
+}
+
+function syncPanel() {
+  if (!gearName) return;                 // 面板已经裁掉，没有就不刷
+  const g = CONFIG.GEARS[S.confirmed];
+  gearName.textContent = g.name;
+  gearName.style.color = g.color;
+}
+
+/* ---------------- 咔哒声（Web Audio，无需素材） ---------------- */
+let AC = null;
+function audioInit() {
+  if (!AC) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) AC = new Ctx();
+  }
+  if (AC && AC.state === "suspended") AC.resume();
+}
+function playClick() {
+  if (!AC) return;
+  const t = AC.currentTime;
+  const osc = AC.createOscillator();
+  const gain = AC.createGain();
+  osc.type = "square";
+  osc.frequency.setValueAtTime(CONFIG.CLICK_HZ, t);
+  osc.frequency.exponentialRampToValueAtTime(CONFIG.CLICK_HZ * 0.5, t + 0.045);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.18, t + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  osc.connect(gain).connect(AC.destination);
+  osc.start(t);
+  osc.stop(t + 0.085);
+}
+
+/* ---------------- 重置（专用按钮随面板一起裁掉了，改成双击黄钮） ---------------- */
+function resetAll() {
+  cancelDwell();
+  ghosts.innerHTML = "";
+  S.confirmed = 0;
+  S.y = CONFIG.GEARS[0].y;
+  setStatus("待操作");
+  render();
+  syncPanel();
+}
+$("#resetBtn")?.addEventListener("click", resetAll);
+if (!EMBED) hot.addEventListener("dblclick", resetAll);   // 小窗里档位归关卡管，不给自己重置
+
+/* ==================================================================
+   ⑥ 嵌入模式：和闯关页小窗通信（只在 ?embed=1 时生效，单页打开时静默）
+   ------------------------------------------------------------------
+   小窗 → 关卡：ready / dwell（开始计时）/ lock（锁定某档，请判定）
+   关卡 → 小窗：cfg（本关可用档位 + 当前档位）/ set（按钮改档）/ result（判定结果）
+   ================================================================== */
+function postToParent(msg) {
+  if (!EMBED || window.parent === window) return;
+  try { window.parent.postMessage(Object.assign({ __gz: true }, msg), "*"); } catch (e) {}
+}
+
+/* 平滑滑到某个 y（外部改档用，不产生锁定痕迹） */
+function animateTo(target) {
+  cancelAnimationFrame(S.returnRaf);
+  const from = S.y;
+  if (Math.abs(from - target) < 0.4) { S.y = target; render(); return; }
+  const t0 = performance.now();
+  const step = () => {
+    const t = clamp((performance.now() - t0) / (CONFIG.RETURN_MS * 1.6), 0, 1);
+    S.y = lerp(from, target, easeOut(t));
+    render();
+    if (t < 1) S.returnRaf = requestAnimationFrame(step);
+  };
+  S.returnRaf = requestAnimationFrame(step);
+}
+
+/* 外部（按钮 / 关卡判定回滚）要求小窗换档 */
+function setGearFromParent(gear, animate = true) {
+  if (!(gear >= 0 && gear < CONFIG.GEARS.length) || !ALLOWED.includes(gear)) return;
+  clearTimeout(S.dwellTimer);
+  S.pending = null;
+  S.confirmed = gear;
+  S.blocked = null;
+  /* 拖拽中不抢位置：指针才是 y 的主人，硬把钮滑走会和手指打架；
+     松手后 easeBackToConfirmed 会把它送回 confirmed */
+  if (S.dragging) animate = false;
+  if (animate) animateTo(CONFIG.GEARS[gear].y);
+  else { S.y = CONFIG.GEARS[gear].y; render(); }
+  syncPanel();
+}
+
+window.addEventListener("message", e => {
+  const d = e.data;
+  if (!d || d.__gz !== true) return;
+  if (d.hint !== undefined) setHint(d.hint);
+  if (d.gz === "hint") setHint(d.on);
+  else if (d.gz === "cfg") {
+    S.need = (d.need === undefined ? null : d.need);
+    applyAllowed(d.allowed);
+    setGearFromParent(d.gear, false);
+  } else if (d.gz === "set") {
+    S.need = (d.need === undefined ? null : d.need);
+    setGearFromParent(d.gear, true);
+  } else if (d.gz === "result") {
+    S.need = (d.need === undefined ? null : d.need);
+    if (d.ok) return;                        // 父页面认了这个档位，保持现状
+    // 被拒（例如液面下按一档）：滑回真实档位，并把这一档挂起，等指针离开再试
+    setGearFromParent(d.gear, true);
+    S.blocked = (d.blocked !== undefined ? d.blocked : null);
+  }
+});
+
+/* ==================================================================
+   启动
+   ================================================================== */
+buildDrum();
+buildRuler();
+fitStage();
+render();
+syncPanel();
+if (EMBED) {
+  /* 等父页面把 allowed / 当前档位发下来；同时告诉它小窗已就绪 */
+  postToParent({ gz: "ready" });
+}
+</script>
+</body>
+</html>

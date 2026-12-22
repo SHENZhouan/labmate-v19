@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 Sign In · 仪器学习中心 Instrument Learning Center</title>
+  <link rel="stylesheet" href="style.css?v=20261218b">
+</head>
+<body class="login-body">
+  <main class="login-main">
+    <div class="login-card">
+      <!-- TODO: 站点名称可修改 -->
+      <div class="login-logo">
+        仪器学习中心
+        <span class="en">Instrument Learning Center</span>
+      </div>
+      <p class="login-subtitle">
+        登录后可开始仪器学习并记录学习进度
+        <span class="en">Sign in to start learning and track your progress</span>
+      </p>
+
+      <!-- 身份切换 -->
+      <div class="login-tabs">
+        <button class="login-tab active" id="tab-user">用户登录 <span class="en">User Sign In</span></button>
+        <button class="login-tab" id="tab-admin">管理员登录 <span class="en">Admin Sign In</span></button>
+      </div>
+
+      <!-- 用户登录 -->
+      <form id="user-form" class="login-form">
+        <label for="login-name">你的名字 <span class="en">Your Name</span></label>
+        <input type="text" id="login-name" class="input" placeholder="输入名字即可开始学习 / Enter your name to start" autocomplete="name">
+        <button type="submit" class="btn btn-primary btn-login">进入学习 <span class="en">Start Learning</span></button>
+      </form>
+
+      <!-- 管理员登录 -->
+      <form id="admin-form" class="login-form" style="display:none">
+        <label for="login-pw">管理员口令 <span class="en">Admin Password</span></label>
+        <input type="password" id="login-pw" class="input" placeholder="输入管理员口令 / Enter admin password" autocomplete="current-password">
+        <button type="submit" class="btn btn-primary btn-login">进入管理后台 <span class="en">Admin Console</span></button>
+        <p class="login-tip">默认口令：123456（可在报告中心修改）<br>Default password: 123456 (changeable in the report center)</p>
+      </form>
+
+      <p class="login-error" id="login-error"></p>
+    </div>
+  </main>
+
+  <script src="app.js?v=login-route-2"></script>
+  <script>
+    /* 每次打开登录页都要求重新登录：清掉本次访问标记（不会自动跳进主页） */
+    ilcEndSession();
+
+    const tabUser = document.getElementById("tab-user");
+    const tabAdmin = document.getElementById("tab-admin");
+    const userForm = document.getElementById("user-form");
+    const adminForm = document.getElementById("admin-form");
+    const errorBox = document.getElementById("login-error");
+
+    function switchTab(admin) {
+      tabUser.classList.toggle("active", !admin);
+      tabAdmin.classList.toggle("active", admin);
+      userForm.style.display = admin ? "none" : "";
+      adminForm.style.display = admin ? "" : "none";
+      errorBox.textContent = "";
+    }
+    tabUser.addEventListener("click", () => switchTab(false));
+    tabAdmin.addEventListener("click", () => switchTab(true));
+
+    userForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = String(document.getElementById("login-name").value == null ? "" : document.getElementById("login-name").value).trim();
+      if (name === "") { errorBox.textContent = "请先输入你的名字 / Please enter your name"; return; }
+      ilcLogout();
+      ilcSetCurrentUser(name);
+      location.href = "呈现.html";
+    });
+
+    adminForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("login-pw").value;
+      ilcLogout();
+      if (ilcLoginTeacher(pw)) {
+        location.href = "呈现.html";
+      } else {
+        errorBox.textContent = "口令不正确，请重试 / Incorrect password, please try again";
+      }
+    });
+  </script>
+</body>
+</html>
