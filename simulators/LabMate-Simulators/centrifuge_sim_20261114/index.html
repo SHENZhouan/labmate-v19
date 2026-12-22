@@ -74,13 +74,22 @@ body[data-mode="task"] .stepno{display:none}
 .clip-ui.blocking{pointer-events:auto;background:rgba(5,9,13,.50)}
 .clip-status{padding:7px 14px;border-radius:999px;background:rgba(6,12,18,.86);border:1px solid rgba(120,160,190,.3);
   color:#dcecf6;font-size:12.5px}
-.clip-actions{display:none;align-items:center;gap:10px}
-.clip-ui.blocking .clip-status{display:none}
-.clip-ui.blocking .clip-actions{display:flex}
-.clip-play{border:1px solid rgba(77,224,176,.65);background:linear-gradient(180deg,#1f6a56,#154b3e);color:#e9fff7;
+.clip-actions{display:flex;align-items:center;gap:10px}
+.clip-play{display:none;border:1px solid rgba(77,224,176,.65);background:linear-gradient(180deg,#1f6a56,#154b3e);color:#e9fff7;
   padding:11px 20px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.clip-skip{border:1px solid rgba(160,190,210,.4);background:rgba(10,20,28,.86);color:#cfe2ef;
-  padding:10px 14px;border-radius:999px;font-size:12.5px;cursor:pointer}
+.clip-ui.blocking .clip-status{display:none}
+.clip-ui.blocking .clip-play{display:inline-flex}
+.clip-skip{pointer-events:auto;border:1px solid rgba(160,190,210,.4);background:rgba(10,20,28,.86);color:#cfe2ef;
+  padding:8px 14px;border-radius:999px;font-size:12px;cursor:pointer}
+.clip-ui.blocking .clip-skip{padding:10px 14px;font-size:12.5px}
+.wb-cache-btn.is-warn{border-color:#e6c08a;color:#8a5612;background:#fff8ec}
+.ilc-cache-box{margin:0 0 14px;padding:9px 12px;border-radius:10px;border:1px solid #d7e8e2;background:#f4faf7;font-size:12.5px;color:#2f4c55}
+.ilc-cache-box.is-ready{border-color:#b8e1d1;background:#ebf8f2;color:#18644f}
+.ilc-cache-box.is-fail{border-color:#ecc6bd;background:#fdf3f1;color:#93382c}
+.ilc-cache-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ilc-cache-bar{height:4px;border-radius:999px;background:#dcebe6;margin-top:7px;overflow:hidden}
+.ilc-cache-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2c9e7d,#4de0b0);transition:width .2s}
+.ilc-cache-retry{appearance:none;border:1px solid #dfb3a8;background:#fff;color:#93382c;border-radius:7px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer}
 
 /* vignette + scan feel */
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
@@ -1744,22 +1753,258 @@ function setView(v) {
   updateSrcTag();
 }
 
-const CLIP_CACHE = {};
-const CLIP_PENDING = {};
-function preloadClip(name) {
-  if (CLIP_CACHE[name] || CLIP_PENDING[name]) return;
-  if (location.protocol === "file:" || !window.fetch || !window.URL || !URL.createObjectURL) return;
-  CLIP_PENDING[name] = fetch("media/" + name + ".mp4")
-    .then(r => (r.ok ? r.blob() : null))
-    .then(b => {
-      if (b && b.size > 0) {
-        const typed = b.type === "video/mp4" ? b : new Blob([b], { type: "video/mp4" });
-        CLIP_CACHE[name] = URL.createObjectURL(typed);
-      }
-    })
-    .catch(() => {})
-    .finally(() => { delete CLIP_PENDING[name]; });
+const CLIP_CACHE_NAME = "labmate-centrifuge-media-v1";
+const CLIP_LIST = [
+  { name: "lid_open", size: 366186 },
+  { name: "lid_close", size: 808506 },
+  { name: "lid_open_run", size: 1232053 }
+];
+const CLIP_TOTAL_BYTES = CLIP_LIST.reduce((s, it) => s + it.size, 0);
+const CLIP_STORE = {
+  supported: location.protocol !== "file:" && !!window.caches && !!(navigator.serviceWorker && navigator.serviceWorker.register),
+  swReady: false,
+  swPromise: null,
+  cached: { lid_open: false, lid_close: false, lid_open_run: false },
+  bytes: { lid_open: 0, lid_close: 0, lid_open_run: 0 },
+  downloading: false,
+  failed: false,
+  inFlight: {},
+  activeStatusCb: null
+};
+
+function clipCanonicalUrl(name) {
+  const u = new URL("media/" + name + ".mp4", location.href);
+  u.search = "";
+  u.hash = "";
+  return u.href;
 }
+
+function clipSummary() {
+  const doneCount = CLIP_LIST.filter(it => CLIP_STORE.cached[it.name]).length;
+  const loadedBytes = CLIP_LIST.reduce((s, it) => s + Math.min(it.size, CLIP_STORE.bytes[it.name] || 0), 0);
+  const pct = Math.min(100, Math.round(loadedBytes / CLIP_TOTAL_BYTES * 100));
+  return {
+    supported: CLIP_STORE.supported,
+    swReady: CLIP_STORE.swReady,
+    swControlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+    doneCount,
+    totalCount: CLIP_LIST.length,
+    allCached: doneCount === CLIP_LIST.length,
+    loadedBytes,
+    totalBytes: CLIP_TOTAL_BYTES,
+    pct,
+    downloading: CLIP_STORE.downloading,
+    failed: CLIP_STORE.failed,
+    cached: { ...CLIP_STORE.cached }
+  };
+}
+
+function formatMB(bytes) {
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+function refreshClipUi() {
+  const s = clipSummary();
+  const topBtn = document.getElementById("clipCacheBtn");
+  if (topBtn) {
+    if (!s.supported) {
+      topBtn.style.display = "none";
+    } else {
+      topBtn.style.display = "";
+      topBtn.classList.toggle("is-on", s.allCached);
+      topBtn.classList.toggle("is-warn", s.failed && !s.allCached && !s.downloading);
+      if (s.allCached) {
+        topBtn.textContent = "✓ 实拍已缓存";
+        topBtn.title = `3 段实拍已保存在本机（约 ${formatMB(s.totalBytes)} MB），点击可校验`;
+      } else if (s.downloading) {
+        topBtn.textContent = `⬇ 实拍 ${s.pct}%`;
+        topBtn.title = `正在将实拍下载到本机：${s.doneCount}/${s.totalCount}（${formatMB(s.loadedBytes)}/${formatMB(s.totalBytes)} MB）`;
+      } else if (s.failed) {
+        topBtn.textContent = "↻ 缓存实拍";
+        topBtn.title = "实拍尚未全部缓存到本地，点击重试下载";
+      } else {
+        topBtn.textContent = "⬇ 缓存实拍";
+        topBtn.title = "点击将实拍视频下载到本机缓存";
+      }
+    }
+  }
+  const box = document.getElementById("ilcClipCache");
+  if (box) {
+    box.classList.toggle("is-ready", s.allCached);
+    box.classList.toggle("is-fail", s.failed && !s.allCached && !s.downloading);
+    const txt = box.querySelector("#ilcClipCacheText");
+    const bar = box.querySelector("#ilcClipCacheBar");
+    const fill = box.querySelector("#ilcClipCacheFill");
+    const retry = box.querySelector("#ilcClipCacheRetry");
+    if (!s.supported) {
+      if (txt) txt.textContent = "当前环境不支持离线缓存，将直接在线播放实拍。";
+      if (bar) bar.style.display = "none";
+      if (retry) retry.hidden = true;
+    } else if (s.allCached) {
+      if (txt) txt.textContent = `✓ 3 段实拍已下载到本地（约 ${formatMB(s.totalBytes)} MB），开/合盖可流畅秒播。`;
+      if (bar) bar.style.display = "none";
+      if (retry) retry.hidden = true;
+    } else if (s.downloading) {
+      if (txt) txt.textContent = `正在下载实拍到本地：${s.doneCount} / ${s.totalCount} · ${s.pct}%（${formatMB(s.loadedBytes)} / ${formatMB(s.totalBytes)} MB）`;
+      if (bar) bar.style.display = "";
+      if (fill) fill.style.width = s.pct + "%";
+      if (retry) retry.hidden = true;
+    } else if (s.failed) {
+      if (txt) txt.textContent = `实拍缓存未完成（已缓存 ${s.doneCount} / ${s.totalCount}），可重试下载或直接开始。`;
+      if (bar) bar.style.display = "none";
+      if (retry) retry.hidden = false;
+    } else {
+      if (txt) txt.textContent = "准备将实拍片段下载到本地缓存（约 2.3 MB）…";
+      if (bar) bar.style.display = "";
+      if (fill) fill.style.width = "0%";
+      if (retry) retry.hidden = true;
+    }
+  }
+  if (CLIP_STORE.activeStatusCb) CLIP_STORE.activeStatusCb();
+}
+
+function ensureClipSw() {
+  if (!CLIP_STORE.supported) return Promise.resolve(false);
+  if (CLIP_STORE.swPromise) return CLIP_STORE.swPromise;
+  CLIP_STORE.swPromise = navigator.serviceWorker.register("./sw.js", { scope: "./" })
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => new Promise((resolve) => {
+      if (navigator.serviceWorker.controller) {
+        CLIP_STORE.swReady = true;
+        resolve(true);
+        return;
+      }
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        CLIP_STORE.swReady = ok;
+        resolve(ok);
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", () => done(true), { once: true });
+      setTimeout(() => done(!!navigator.serviceWorker.controller), 2500);
+    }))
+    .catch(() => {
+      CLIP_STORE.swReady = false;
+      CLIP_STORE.swPromise = null;
+      return false;
+    });
+  return CLIP_STORE.swPromise;
+}
+
+async function fetchClipToCache(entry, force) {
+  const { name, size } = entry;
+  const key = clipCanonicalUrl(name);
+  const cache = await caches.open(CLIP_CACHE_NAME);
+
+  if (!force) {
+    const hit = await cache.match(key);
+    if (hit) {
+      const cl = parseInt(hit.headers.get("content-length") || "0", 10);
+      if (cl >= 10000) {
+        CLIP_STORE.cached[name] = true;
+        CLIP_STORE.bytes[name] = Math.max(size, cl);
+        refreshClipUi();
+        return true;
+      }
+      const b = await hit.arrayBuffer();
+      if (b.byteLength >= 10000) {
+        CLIP_STORE.cached[name] = true;
+        CLIP_STORE.bytes[name] = b.byteLength;
+        refreshClipUi();
+        return true;
+      }
+    }
+  }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(key, force ? { cache: "reload", headers: { "X-LabMate-Bypass": "1" } } : { cache: "no-cache" });
+      if (!res.ok || res.status !== 200) throw new Error("HTTP " + res.status);
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (ct.includes("text/html")) throw new Error("Invalid content-type");
+
+      let buf;
+      if (res.body && res.body.getReader) {
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          CLIP_STORE.bytes[name] = Math.min(size, received);
+          refreshClipUi();
+        }
+        const merged = new Uint8Array(received);
+        let off = 0;
+        for (const ch of chunks) { merged.set(ch, off); off += ch.byteLength; }
+        buf = merged.buffer;
+      } else {
+        buf = await res.arrayBuffer();
+      }
+      if (buf.byteLength < 10000) throw new Error("Clip too small");
+      await cache.put(key, new Response(buf, {
+        status: 200,
+        headers: {
+          "Content-Type": "video/mp4",
+          "Content-Length": String(buf.byteLength)
+        }
+      }));
+      CLIP_STORE.cached[name] = true;
+      CLIP_STORE.bytes[name] = buf.byteLength;
+      refreshClipUi();
+      return true;
+    } catch (_) {
+      if (!CLIP_STORE.cached[name]) CLIP_STORE.bytes[name] = 0;
+      refreshClipUi();
+      if (attempt === 0) await new Promise(r => setTimeout(r, 400));
+    }
+  }
+  return false;
+}
+
+let clipBatchPromise = null;
+function startClipCaching(force) {
+  if (!CLIP_STORE.supported) { refreshClipUi(); return Promise.resolve(false); }
+  if (clipBatchPromise && !force) return clipBatchPromise;
+  CLIP_STORE.downloading = true;
+  CLIP_STORE.failed = false;
+  refreshClipUi();
+
+  const swTask = ensureClipSw();
+  clipBatchPromise = (async () => {
+    let allOk = true;
+    for (const entry of CLIP_LIST) {
+      if (!force && CLIP_STORE.cached[entry.name]) continue;
+      if (CLIP_STORE.inFlight[entry.name]) {
+        const ok = await CLIP_STORE.inFlight[entry.name];
+        if (!ok) allOk = false;
+        continue;
+      }
+      const p = fetchClipToCache(entry, force);
+      CLIP_STORE.inFlight[entry.name] = p;
+      const ok = await p;
+      delete CLIP_STORE.inFlight[entry.name];
+      if (!ok) allOk = false;
+    }
+    await swTask;
+    CLIP_STORE.downloading = false;
+    CLIP_STORE.failed = !allOk;
+    refreshClipUi();
+    return allOk;
+  })().finally(() => {
+    clipBatchPromise = null;
+  });
+  return clipBatchPromise;
+}
+
+window.__ilcClipCache = {
+  start: startClipCaching,
+  status: clipSummary,
+  refreshUi: refreshClipUi
+};
 
 let clipToken = 0;
 function playClip(name, meta, cb) {
@@ -1769,9 +2014,8 @@ function playClip(name, meta, cb) {
   const playBtn = $("#clipPlayBtn");
   const skipBtn = $("#clipSkipBtn");
   const my = ++clipToken;
-  const directUrl = "media/" + name + ".mp4";
-  let src = CLIP_CACHE[name] || directUrl;
-  let triedDirect = !CLIP_CACHE[name];
+  const src = "media/" + name + ".mp4";
+  const label = (meta && meta.label) ? meta.label : "实拍";
   let retriedAbort = false;
   let started = false;
   let done = false;
@@ -1784,20 +2028,31 @@ function playClip(name, meta, cb) {
     stallTimer = 0;
     capTimer = 0;
   };
+  const updateLoadingText = () => {
+    if (done || my !== clipToken || started || !statusEl) return;
+    const entry = CLIP_LIST.find(it => it.name === name);
+    if (CLIP_STORE.inFlight[name] && entry) {
+      const pct = Math.min(99, Math.round((CLIP_STORE.bytes[name] || 0) / entry.size * 100));
+      statusEl.textContent = `正在下载${label}到本地… ${pct}%`;
+    } else {
+      statusEl.textContent = `${label}加载中…`;
+    }
+  };
   const showLoading = () => {
     if (done || my !== clipToken || started) return;
-    if (statusEl) statusEl.textContent = "实拍加载中…";
+    updateLoadingText();
     ui.classList.remove("blocking");
     ui.classList.add("on");
   };
   const showTapToPlay = () => {
     if (done || my !== clipToken) return;
     clearTimers();
-    if (playBtn) playBtn.textContent = "▶ 点击播放" + ((meta && meta.label) ? meta.label : "实拍");
+    if (playBtn) playBtn.textContent = "▶ 点击播放" + label;
     ui.classList.add("on", "blocking");
   };
   const cleanup = () => {
     clearTimers();
+    if (CLIP_STORE.activeStatusCb === updateLoadingText) CLIP_STORE.activeStatusCb = null;
     c.removeEventListener("ended", onEnded);
     c.removeEventListener("playing", onPlaying);
     c.removeEventListener("timeupdate", onProgress);
@@ -1818,8 +2073,8 @@ function playClip(name, meta, cb) {
     clearTimers();
     stallTimer = setTimeout(() => {
       if (!started) finish();
-    }, 8000);
-    capTimer = setTimeout(finish, 14000);
+    }, 10000);
+    capTimer = setTimeout(finish, 18000);
   };
   const tryPlay = (fromUserTap) => {
     if (done || my !== clipToken) return;
@@ -1837,14 +2092,6 @@ function playClip(name, meta, cb) {
     }
     if (p && p.catch) p.catch(err => handlePlayError(err, fromUserTap));
   };
-  const fallbackToDirect = (fromUserTap) => {
-    if (triedDirect || done || my !== clipToken) return false;
-    triedDirect = true;
-    src = directUrl;
-    c.src = directUrl;
-    tryPlay(fromUserTap);
-    return true;
-  };
   const handlePlayError = (err, fromUserTap) => {
     if (done || my !== clipToken) return;
     const ename = (err && err.name) || "";
@@ -1859,7 +2106,6 @@ function playClip(name, meta, cb) {
       showTapToPlay();
       return;
     }
-    if (fallbackToDirect(fromUserTap)) return;
     finish();
   };
   const onEnded = () => finish();
@@ -1889,7 +2135,6 @@ function playClip(name, meta, cb) {
   };
   const onError = () => {
     if (done || my !== clipToken) return;
-    if (fallbackToDirect(false)) return;
     finish();
   };
 
@@ -1907,6 +2152,7 @@ function playClip(name, meta, cb) {
   c.addEventListener("error", onError);
   if (playBtn) playBtn.onclick = () => tryPlay(true);
   if (skipBtn) skipBtn.onclick = () => finish();
+  CLIP_STORE.activeStatusCb = updateLoadingText;
 
   S.lastSrc = meta;
   if (meta && meta.cap) $("#capL").innerHTML = meta.cap;
@@ -1914,19 +2160,34 @@ function playClip(name, meta, cb) {
   $("#ring").classList.remove("on");
   setView("clip");
 
-  let absSrc = src;
-  try { absSrc = new URL(src, location.href).href; } catch (_) {}
-  if (c.src !== absSrc) {
-    c.src = src;
-  } else if (c.readyState > 0) {
-    try { c.currentTime = 0; } catch (_) {}
+  const startElementPlayback = (fromUserTap) => {
+    if (done || my !== clipToken) return;
+    let absSrc = src;
+    try { absSrc = new URL(src, location.href).href; } catch (_) {}
+    if (c.src !== absSrc) {
+      c.src = src;
+    } else if (c.readyState > 0) {
+      try { c.currentTime = 0; } catch (_) {}
+    }
+    if (c.readyState < 2) showLoading();
+    armTimers();
+    tryPlay(fromUserTap);
+  };
+
+  // 若该段正在后台下载到本地缓存，等它落盘后再通过 Service Worker 本地分段播放，避免慢网双倍占带宽
+  if (CLIP_STORE.inFlight[name]) {
+    showLoading();
+    armTimers();
+    Promise.all([CLIP_STORE.inFlight[name], ensureClipSw()])
+      .catch(() => {})
+      .then(() => {
+        if (done || my !== clipToken) return;
+        startElementPlayback(false);
+      });
+    return;
   }
 
-  if (c.readyState < 2) showLoading();
-  armTimers();
-  tryPlay(false);
-
-  if (name === "lid_open") preloadClip("lid_close");
+  startElementPlayback(false);
 }
 
 /* =========================================================
@@ -2761,11 +3022,7 @@ advance = function () {
    ========================================================= */
 reset();
 resizeCanvas();
-setTimeout(() => {
-  preloadClip("lid_open");
-  preloadClip("lid_close");
-  preloadClip("lid_open_run");
-}, 400);
+startClipCaching(false);
 
 /* 测试钩子 */
 window.__sim = {
@@ -2962,6 +3219,15 @@ body{height:100dvh;overflow:hidden}
     right.appendChild(hudBtn);
     var fsBtn = mkBtn("ilcFs", "⛶ 全屏", "全屏 / 退出全屏");
     right.appendChild(fsBtn);
+    var cacheBtn = mkBtn("clipCacheBtn", "⬇ 缓存实拍", "实拍视频本地缓存状态");
+    cacheBtn.classList.add("wb-cache-btn");
+    cacheBtn.addEventListener("click", function () {
+      if (!window.__ilcClipCache) return;
+      var st = window.__ilcClipCache.status();
+      if (!st.downloading) window.__ilcClipCache.start(!st.allCached ? false : true);
+    });
+    right.appendChild(cacheBtn);
+    if (window.__ilcClipCache && window.__ilcClipCache.refreshUi) window.__ilcClipCache.refreshUi();
 
     /* 事件绑在按钮自身：避免后续脚本重写 innerHTML 导致失效 */
     var setHud = function (open) {
@@ -3110,6 +3376,13 @@ body.ilc-intro-open{overflow:hidden !important}
         '<h2 id="ilcIntroTitle">' + CFG.title + '</h2>' +
         '<p class="ilc-intro-sec">操作方式</p>' +
         '<ul class="ilc-intro-legend">' + legend + '</ul>' +
+        '<div class="ilc-cache-box" id="ilcClipCache">' +
+          '<div class="ilc-cache-row">' +
+            '<span id="ilcClipCacheText">准备将实拍片段下载到本地缓存（约 2.3 MB）…</span>' +
+            '<button type="button" class="ilc-cache-retry" id="ilcClipCacheRetry" hidden>重试下载</button>' +
+          '</div>' +
+          '<div class="ilc-cache-bar" id="ilcClipCacheBar"><i id="ilcClipCacheFill"></i></div>' +
+        '</div>' +
         '<div class="ilc-intro-actions">' +
           '<button type="button" class="ilc-intro-btn primary" id="ilcIntroStart">开始学习 →</button>' +
         '</div>' +
@@ -3121,6 +3394,13 @@ body.ilc-intro-open{overflow:hidden !important}
     videoBox = root.querySelector("#ilcIntroVideoBox");
     vBtn = root.querySelector("#ilcIntroVideoBtn");
     root.querySelector("#ilcIntroStart").addEventListener("click", function () { close(true, true); });
+    var retryBtn = root.querySelector("#ilcClipCacheRetry");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", function () {
+        if (window.__ilcClipCache) window.__ilcClipCache.start(false);
+      });
+    }
+    if (window.__ilcClipCache && window.__ilcClipCache.refreshUi) window.__ilcClipCache.refreshUi();
     if (vBtn && video) {
       vBtn.addEventListener("click", function () {
         if (!video.getAttribute("src")) video.setAttribute("src", CFG.video);
