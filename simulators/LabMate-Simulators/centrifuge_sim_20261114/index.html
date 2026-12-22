@@ -67,7 +67,20 @@ body[data-mode="task"] .stepno{display:none}
 .layer{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .3s ease;object-fit:cover}
 .layer.show{opacity:1;pointer-events:auto}
 #sim{background:#eceae5;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#clip{background:#05090d}
+#clip{background:#05090d;object-fit:contain}
+.clip-ui{position:absolute;inset:0;z-index:12;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  pointer-events:none;background:rgba(5,9,13,.30);backdrop-filter:blur(2px)}
+.clip-ui.on{display:flex}
+.clip-ui.blocking{pointer-events:auto;background:rgba(5,9,13,.50)}
+.clip-status{padding:7px 14px;border-radius:999px;background:rgba(6,12,18,.86);border:1px solid rgba(120,160,190,.3);
+  color:#dcecf6;font-size:12.5px}
+.clip-actions{display:none;align-items:center;gap:10px}
+.clip-ui.blocking .clip-status{display:none}
+.clip-ui.blocking .clip-actions{display:flex}
+.clip-play{border:1px solid rgba(77,224,176,.65);background:linear-gradient(180deg,#1f6a56,#154b3e);color:#e9fff7;
+  padding:11px 20px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.clip-skip{border:1px solid rgba(160,190,210,.4);background:rgba(10,20,28,.86);color:#cfe2ef;
+  padding:10px 14px;border-radius:999px;font-size:12.5px;cursor:pointer}
 
 /* vignette + scan feel */
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
@@ -378,7 +391,14 @@ body[data-mode="task"] .modes button.on{background:#e8f2fd;color:#1f5d7a;box-sha
         </div>
         <canvas id="sim" class="layer"></canvas>
         <canvas id="demo" class="layer"></canvas>
-        <video id="clip" class="layer" muted playsinline preload="auto"></video>
+        <video id="clip" class="layer" muted playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+        <div class="clip-ui" id="clipUi" aria-live="polite">
+          <div class="clip-status" id="clipStatus">实拍加载中…</div>
+          <div class="clip-actions">
+            <button type="button" class="clip-play" id="clipPlayBtn">▶ 点击播放实拍</button>
+            <button type="button" class="clip-skip" id="clipSkipBtn">跳过</button>
+          </div>
+        </div>
         <div class="refthumb" id="refThumb">
           <img src="media/rotor_ref.jpg" alt="真实转子">
           <span>实物 · 32 孔</span>
@@ -1701,6 +1721,12 @@ function updateSrcTag() {
   else t.textContent = "实拍 00:04.3";
 }
 
+function hideClipUi() {
+  const ui = $("#clipUi");
+  if (!ui) return;
+  ui.classList.remove("on", "blocking");
+}
+
 function setView(v) {
   S.view = v;
   $("#frontImg").classList.toggle("show", v === "front");
@@ -1708,36 +1734,199 @@ function setView(v) {
   $("#sim").classList.toggle("show", v === "sim");
   $("#clip").classList.toggle("show", v === "clip");
   $("#refThumb").classList.toggle("on", v === "sim");
-  if (v !== "clip") { const c = $("#clip"); c.pause(); }
+  if (v !== "clip") {
+    const c = $("#clip");
+    c.pause();
+    hideClipUi();
+  }
   if (v === "sim") draw();
   syncPanel();
   updateSrcTag();
 }
 
+const CLIP_CACHE = {};
+const CLIP_PENDING = {};
+function preloadClip(name) {
+  if (CLIP_CACHE[name] || CLIP_PENDING[name]) return;
+  if (location.protocol === "file:" || !window.fetch || !window.URL || !URL.createObjectURL) return;
+  CLIP_PENDING[name] = fetch("media/" + name + ".mp4")
+    .then(r => (r.ok ? r.blob() : null))
+    .then(b => {
+      if (b && b.size > 0) {
+        const typed = b.type === "video/mp4" ? b : new Blob([b], { type: "video/mp4" });
+        CLIP_CACHE[name] = URL.createObjectURL(typed);
+      }
+    })
+    .catch(() => {})
+    .finally(() => { delete CLIP_PENDING[name]; });
+}
+
 let clipToken = 0;
 function playClip(name, meta, cb) {
   const c = $("#clip");
+  const ui = $("#clipUi");
+  const statusEl = $("#clipStatus");
+  const playBtn = $("#clipPlayBtn");
+  const skipBtn = $("#clipSkipBtn");
   const my = ++clipToken;
+  const directUrl = "media/" + name + ".mp4";
+  let src = CLIP_CACHE[name] || directUrl;
+  let triedDirect = !CLIP_CACHE[name];
+  let retriedAbort = false;
+  let started = false;
   let done = false;
+  let stallTimer = 0;
+  let capTimer = 0;
+
+  const clearTimers = () => {
+    clearTimeout(stallTimer);
+    clearTimeout(capTimer);
+    stallTimer = 0;
+    capTimer = 0;
+  };
+  const showLoading = () => {
+    if (done || my !== clipToken || started) return;
+    if (statusEl) statusEl.textContent = "实拍加载中…";
+    ui.classList.remove("blocking");
+    ui.classList.add("on");
+  };
+  const showTapToPlay = () => {
+    if (done || my !== clipToken) return;
+    clearTimers();
+    if (playBtn) playBtn.textContent = "▶ 点击播放" + ((meta && meta.label) ? meta.label : "实拍");
+    ui.classList.add("on", "blocking");
+  };
+  const cleanup = () => {
+    clearTimers();
+    c.removeEventListener("ended", onEnded);
+    c.removeEventListener("playing", onPlaying);
+    c.removeEventListener("timeupdate", onProgress);
+    c.removeEventListener("loadedmetadata", onMeta);
+    c.removeEventListener("canplay", onCanPlay);
+    c.removeEventListener("error", onError);
+    if (playBtn) playBtn.onclick = null;
+    if (skipBtn) skipBtn.onclick = null;
+    hideClipUi();
+  };
   const finish = () => {
     if (done || my !== clipToken) return;
     done = true;
-    c.removeEventListener("ended", finish);
-    c.onerror = null;
+    cleanup();
     cb && cb();
   };
-  c.onerror = () => finish();
-  c.addEventListener("ended", finish, { once: true });
-  c.src = "media/" + name + ".mp4";
-  c.currentTime = 0;
+  const armTimers = () => {
+    clearTimers();
+    stallTimer = setTimeout(() => {
+      if (!started) finish();
+    }, 8000);
+    capTimer = setTimeout(finish, 14000);
+  };
+  const tryPlay = (fromUserTap) => {
+    if (done || my !== clipToken) return;
+    if (fromUserTap) {
+      ui.classList.remove("blocking");
+      showLoading();
+      armTimers();
+    }
+    let p;
+    try {
+      p = c.play();
+    } catch (err) {
+      handlePlayError(err, fromUserTap);
+      return;
+    }
+    if (p && p.catch) p.catch(err => handlePlayError(err, fromUserTap));
+  };
+  const fallbackToDirect = (fromUserTap) => {
+    if (triedDirect || done || my !== clipToken) return false;
+    triedDirect = true;
+    src = directUrl;
+    c.src = directUrl;
+    tryPlay(fromUserTap);
+    return true;
+  };
+  const handlePlayError = (err, fromUserTap) => {
+    if (done || my !== clipToken) return;
+    const ename = (err && err.name) || "";
+    if (ename === "AbortError" && !retriedAbort) {
+      retriedAbort = true;
+      setTimeout(() => {
+        if (!done && my === clipToken && c.paused) tryPlay(fromUserTap);
+      }, 150);
+      return;
+    }
+    if (ename === "NotAllowedError" && !fromUserTap) {
+      showTapToPlay();
+      return;
+    }
+    if (fallbackToDirect(fromUserTap)) return;
+    finish();
+  };
+  const onEnded = () => finish();
+  const onPlaying = () => {
+    if (done || my !== clipToken) return;
+    started = true;
+    clearTimeout(stallTimer);
+    stallTimer = 0;
+    hideClipUi();
+  };
+  const onProgress = () => {
+    if (!started && c.currentTime > 0) onPlaying();
+  };
+  const onMeta = () => {
+    if (done || my !== clipToken) return;
+    if (isFinite(c.duration) && c.duration > 0) {
+      clearTimeout(capTimer);
+      capTimer = setTimeout(finish, Math.max(8000, Math.ceil((c.duration + 4) * 1000)));
+    }
+  };
+  const onCanPlay = () => {
+    if (done || my !== clipToken) return;
+    if (retriedAbort && c.paused) {
+      retriedAbort = false;
+      tryPlay(false);
+    }
+  };
+  const onError = () => {
+    if (done || my !== clipToken) return;
+    if (fallbackToDirect(false)) return;
+    finish();
+  };
+
+  c.muted = true;
+  c.defaultMuted = true;
+  c.playsInline = true;
+  c.setAttribute("muted", "");
+  c.setAttribute("playsinline", "");
+  c.setAttribute("webkit-playsinline", "");
+  c.addEventListener("ended", onEnded);
+  c.addEventListener("playing", onPlaying);
+  c.addEventListener("timeupdate", onProgress);
+  c.addEventListener("loadedmetadata", onMeta);
+  c.addEventListener("canplay", onCanPlay);
+  c.addEventListener("error", onError);
+  if (playBtn) playBtn.onclick = () => tryPlay(true);
+  if (skipBtn) skipBtn.onclick = () => finish();
+
   S.lastSrc = meta;
   if (meta && meta.cap) $("#capL").innerHTML = meta.cap;
   $("#coach").classList.remove("on");
   $("#ring").classList.remove("on");
   setView("clip");
-  const p = c.play();
-  if (p && p.catch) p.catch(() => setTimeout(finish, 320));
-  setTimeout(finish, 5200);   // 兜底：文件缺失也不能卡住
+
+  let absSrc = src;
+  try { absSrc = new URL(src, location.href).href; } catch (_) {}
+  if (c.src !== absSrc) {
+    c.src = src;
+  } else if (c.readyState > 0) {
+    try { c.currentTime = 0; } catch (_) {}
+  }
+
+  if (c.readyState < 2) showLoading();
+  armTimers();
+  tryPlay(false);
+
+  if (name === "lid_open") preloadClip("lid_close");
 }
 
 /* =========================================================
@@ -2572,6 +2761,11 @@ advance = function () {
    ========================================================= */
 reset();
 resizeCanvas();
+setTimeout(() => {
+  preloadClip("lid_open");
+  preloadClip("lid_close");
+  preloadClip("lid_open_run");
+}, 400);
 
 /* 测试钩子 */
 window.__sim = {
@@ -2703,13 +2897,17 @@ body{height:100dvh;overflow:hidden}
 .main{position:relative;flex:1;min-height:0;max-width:none;margin:0;padding:0;display:flex;gap:0;align-items:stretch;overflow:hidden}
 .stage-col{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:8px 10px}
 .stage{width:auto;height:auto;aspect-ratio:auto;max-width:none;max-height:none;margin:0;border-radius:12px;flex:none}
-@media(min-width:1180px){ .main.hud-open .stage-col{padding-right:334px} }
 .hud{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:314px;max-height:none;padding:10px;gap:8px;
   overflow:auto;background:rgba(240,246,244,.92);backdrop-filter:blur(12px);border:1px solid #d6e6e0;border-radius:14px;
   box-shadow:0 14px 36px rgba(25,48,58,.16);z-index:56}
 .main.hud-open .hud{display:flex}
-/* 宽屏时将步骤栏向舞台靠近；不改变舞台尺寸或布局计算。 */
-@media(min-width:1180px){.main.hud-open .hud{right:clamp(10px, calc(10px + (100vw - 1180px) * .25), 100px)}}
+/* ≥821px 时步骤栏作为 flex 右栏排布，不再覆盖舞台/视频播放区域 */
+@media(min-width:821px){
+  .main.hud-open .hud{position:relative;top:auto;right:auto;bottom:auto;flex:0 0 min(314px,32vw);width:auto;margin:10px 10px 10px 0}
+}
+@media(min-width:1180px){
+  .main.hud-open .hud{margin-right:clamp(10px, calc(10px + (100vw - 1180px) * .12), 64px)}
+}
 .hud .card{padding:10px 11px;border-radius:11px;background:rgba(255,255,255,.94);border-color:#e3ede9;box-shadow:none}
 .hud .card .act{font-size:14px}
 .hud .card .log{max-height:118px}
